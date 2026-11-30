@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import TeamPageShell from '../../lib/TeamPageShell';
 import RemoteImage from '../../lib/RemoteImage';
+import CountUp from '../../lib/CountUp';
 import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
 import { ListSkeleton, LoadError } from '../../lib/PageStates';
@@ -86,28 +87,29 @@ export default function TeamPerformancePage() {
         : loadError ? <LoadError what={t('section.performance')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
         : <>
         {/* Stats */}
-        <div className="w-full grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+        <div className="dag-stagger w-full grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
             <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.roster')}</h3>
-            <p className="text-3xl sm:text-4xl font-black">{playerCount}</p>
+            <p className="text-3xl sm:text-4xl font-black"><CountUp value={playerCount} /></p>
           </div>
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
             <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.played')}</h3>
-            <p className="text-3xl sm:text-4xl font-black">{matchesPlayed}</p>
+            <p className="text-3xl sm:text-4xl font-black"><CountUp value={matchesPlayed} /></p>
           </div>
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-green-900/50 text-center shadow-lg hover:border-green-600/60 transition-colors">
             <h3 className="text-green-500 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.wins')}</h3>
-            <p className="text-3xl sm:text-4xl font-black text-green-400">{totalWins}</p>
+            <p className="text-3xl sm:text-4xl font-black text-green-400"><CountUp value={totalWins} /></p>
           </div>
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-red-900/50 text-center shadow-lg hover:border-red-600/60 transition-colors">
             <h3 className="text-red-500 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.losses')}</h3>
-            <p className="text-3xl sm:text-4xl font-black text-red-500">{totalLosses}</p>
+            <p className="text-3xl sm:text-4xl font-black text-red-500"><CountUp value={totalLosses} /></p>
           </div>
           <div className="col-span-2 md:col-span-1 bg-[#1a0a10]/90 backdrop-blur p-4 rounded-xl border-2 border-accent text-center shadow-[0_0_25px_var(--accent-glow-soft)] flex flex-col items-center justify-center">
             <h3 className="text-accent text-[10px] font-bold mb-2 uppercase tracking-widest">{t('perf.winRate')}</h3>
-            <div className="w-20 h-20 rounded-full flex items-center justify-center" style={{ background: `conic-gradient(var(--accent-color) ${winRate * 3.6}deg, rgba(255,255,255,0.08) 0deg)` }}>
+            <div className="dag-ring w-20 h-20 rounded-full flex items-center justify-center"
+              style={{ ['--dag-ring' as string]: winRate, background: 'conic-gradient(var(--accent-color) calc(var(--dag-ring) * 3.6deg), rgba(255,255,255,0.08) 0deg)' } as CSSProperties}>
               <div className="w-[62px] h-[62px] rounded-full bg-[#1a0a10] flex items-center justify-center">
-                <span className="text-xl font-black text-accent">{winRate}%</span>
+                <span className="text-xl font-black text-accent"><CountUp value={winRate} suffix="%" /></span>
               </div>
             </div>
           </div>
@@ -134,7 +136,7 @@ export default function TeamPerformancePage() {
           {/* Upcoming */}
           <div className="lg:col-span-1">
             <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">{t('perf.scheduled')}</h2>
-            <div className="flex flex-col gap-4">
+            <div className="dag-stagger flex flex-col gap-4">
               {upcomingMatches.length === 0 ? (
                 <p className="text-gray-500 italic text-sm bg-black/40 p-4 rounded-xl backdrop-blur border border-gray-900">{t('perf.noScheduled')}</p>
               ) : (
@@ -164,7 +166,7 @@ export default function TeamPerformancePage() {
           {/* Match history */}
           <div className="lg:col-span-2">
             <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">{t('perf.history')}</h2>
-            <div className="flex flex-col gap-4">
+            <div className="dag-stagger flex flex-col gap-4">
               {completedMatches.length === 0 ? (
                 <p className="text-gray-500 italic text-sm bg-black/40 p-4 rounded-xl backdrop-blur border border-gray-900">{t('perf.noHistory')}</p>
               ) : (

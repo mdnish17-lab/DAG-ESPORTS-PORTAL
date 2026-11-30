@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { teamHref } from './site';
-import { useT, LangToggle, type TKey } from './i18n';
+import { useT, type TKey } from './i18n';
+import { useSlidingPill } from './useSlidingPill';
 
 const tabs: Array<{ href: string; key: TKey }> = [
   { href: '/team-performance', key: 'nav.performance' },
@@ -13,35 +14,37 @@ const tabs: Array<{ href: string; key: TKey }> = [
 ];
 
 /**
- * Team page tabs. On phones this is a single sticky, swipeable row instead of a
- * three-row grid, so the content starts higher up the screen.
+ * Team page tabs. A highlight slides from the previous tab to the new one
+ * (remembered across page changes). On phones it is one sticky, swipeable row
+ * that keeps the active tab centred.
  */
 export default function TeamNavigation({ current, team }: { current: string; team?: string }) {
   const t = useT();
   const href = (path: string) => (team ? teamHref(path, team) : path);
+  const { containerRef, itemRef, pillStyle, pillClass } = useSlidingPill(current, 'dag-team-tab-pill');
+
   return (
     <nav aria-label="Team website pages"
-      className="sticky top-0 z-40 -mx-4 mb-6 w-[calc(100%+2rem)] min-w-0 border-y border-white/10 bg-[#100e11]/95 px-2 py-2 shadow-lg backdrop-blur sm:static sm:mx-0 sm:mb-8 sm:w-full sm:rounded-2xl sm:border sm:p-3">
-      <div className="scroll-row flex snap-x gap-2 overflow-x-auto lg:flex-wrap lg:items-center">
-        <Link href="/" className="flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-white/20 bg-white/5 px-4 text-center text-xs font-bold text-gray-200 hover:border-accent hover:text-accent">
-          <span aria-hidden="true" className="mr-1">←</span>{t('nav.home')}
+      className="sticky top-0 z-40 -mx-4 mb-6 w-[calc(100%+2rem)] min-w-0 border-y border-white/10 bg-[#100e11]/85 px-2 py-2 shadow-lg backdrop-blur-md sm:static sm:mx-0 sm:mb-8 sm:w-full sm:rounded-2xl sm:border sm:bg-[#100e11]/90 sm:p-2">
+      <div ref={containerRef} className="scroll-row relative flex snap-x items-center gap-1.5 overflow-x-auto">
+        <span aria-hidden="true" className={`${pillClass} bg-accent shadow-[0_6px_24px_-6px_var(--accent-glow)]`} style={pillStyle} />
+        <Link href="/" className="dag-press relative z-10 flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl px-4 text-center text-xs font-bold text-gray-300 transition-colors hover:text-white">
+          <span aria-hidden="true" className="mr-1.5 transition-transform group-hover:-translate-x-0.5">←</span>{t('nav.home')}
         </Link>
+        <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/10" />
         {tabs.map((tab) => {
           const active = tab.href === current;
           return (
-            <Link key={tab.href} href={href(tab.href)} aria-current={active ? 'page' : undefined}
-              className={`flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border px-4 text-center text-xs font-black uppercase tracking-wide transition-colors ${active
-                ? 'border-accent bg-accent text-white'
-                : 'border-gray-700 bg-[#1a171b] text-gray-300 hover:border-accent hover:text-accent'}`}>
+            <Link key={tab.href} ref={itemRef(tab.href)} href={href(tab.href)} aria-current={active ? 'page' : undefined}
+              className={`dag-press relative z-10 flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl px-4 text-center text-xs font-black uppercase tracking-wide transition-colors duration-300 ${active ? 'text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}>
               {t(tab.key)}
             </Link>
           );
         })}
         <Link href="/management"
-          className="flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-accent/35 bg-accent/10 px-4 text-center text-xs font-black uppercase tracking-wide text-accent hover:bg-accent/20 lg:ml-auto">
+          className="dag-press relative z-10 ml-auto flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-accent/35 px-4 text-center text-xs font-black uppercase tracking-wide text-accent transition-colors hover:bg-accent/15">
           {t('nav.management')}
         </Link>
-        <LangToggle className="snap-start" />
       </div>
     </nav>
   );

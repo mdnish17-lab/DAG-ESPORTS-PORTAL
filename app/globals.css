@@ -127,6 +127,7 @@ input[type="number"] {
 /* Fixed layer is decorative only; all page content remains fully interactive. */
 .dag-animated-background {
   isolation: isolate;
+  contain: strict; /* repaints inside never spill into the page */
 }
 
 .dag-background-logo {
@@ -141,7 +142,7 @@ input[type="number"] {
   background-repeat: no-repeat;
   background-size: contain;
   opacity: 0.075;
-  filter: saturate(0.85) drop-shadow(0 0 44px rgba(239, 63, 51, 0.22));
+  /* No CSS filter here: a drop-shadow on a moving element is re-rendered every frame. */
   animation: dagEmblemDrift 22s ease-in-out infinite alternate;
   will-change: transform, opacity;
 }
@@ -156,6 +157,7 @@ input[type="number"] {
   border-radius: 50%;
   box-shadow: 0 0 90px rgba(239, 63, 51, 0.045), inset 0 0 110px rgba(239, 63, 51, 0.035);
   animation: dagRingPulse 13s ease-in-out infinite alternate;
+  will-change: transform, opacity;
 }
 
 .dag-ambient-glow {
@@ -163,21 +165,23 @@ input[type="number"] {
   width: min(56vw, 640px);
   height: min(56vw, 640px);
   border-radius: 9999px;
-  filter: blur(78px);
-  opacity: 0.28;
+  /* The radial gradient is already soft, so no blur() filter is needed (blur was the
+     most expensive part of the old background, especially on phones). */
+  opacity: 0.32;
   animation: dagGlowFloat 24s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .dag-ambient-glow-left {
   top: 6%;
   left: -24%;
-  background: radial-gradient(circle, rgba(185, 34, 30, 0.23), transparent 70%);
+  background: radial-gradient(circle, rgba(185, 34, 30, 0.23), rgba(185, 34, 30, 0.08) 40%, transparent 68%);
 }
 
 .dag-ambient-glow-right {
   bottom: -15%;
   right: -24%;
-  background: radial-gradient(circle, rgba(235, 69, 51, 0.20), transparent 70%);
+  background: radial-gradient(circle, rgba(235, 69, 51, 0.20), rgba(235, 69, 51, 0.07) 40%, transparent 68%);
   animation-delay: -10s;
 }
 
@@ -199,7 +203,6 @@ input[type="number"] {
 @media (max-width: 640px) {
   .dag-background-logo { width: 84vw; height: 84vw; opacity: 0.055; }
   .dag-background-ring { width: 97vw; height: 97vw; }
-  .dag-ambient-glow { filter: blur(50px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -244,4 +247,177 @@ h1, h2, h3, h4, p, li, td, th {
 }
 .scroll-row::-webkit-scrollbar {
   display: none;
+}
+
+
+/* ===================================================================== */
+/* ===== Motion: page changes, reveals, navigation, numbers         ===== */
+/* Everything below animates only opacity / transform (cheap for the     */
+/* GPU) and is switched off for visitors who ask for reduced motion.     */
+/* ===================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* Page change: content fades in. Opacity only: a transform here would
+   briefly break the fixed wallpapers and sticky tabs inside the page. */
+.dag-page {
+  display: contents;
+}
+.dag-page > * {
+  animation: dagPageIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes dagPageIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Lists and grids: children rise in one after another. */
+.dag-stagger > * {
+  animation: dagRise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; /* "backwards": once finished, hover effects work again */
+}
+.dag-stagger > *:nth-child(2) { animation-delay: 45ms; }
+.dag-stagger > *:nth-child(3) { animation-delay: 90ms; }
+.dag-stagger > *:nth-child(4) { animation-delay: 135ms; }
+.dag-stagger > *:nth-child(5) { animation-delay: 180ms; }
+.dag-stagger > *:nth-child(6) { animation-delay: 225ms; }
+.dag-stagger > *:nth-child(7) { animation-delay: 270ms; }
+.dag-stagger > *:nth-child(8) { animation-delay: 315ms; }
+.dag-stagger > *:nth-child(n + 9) { animation-delay: 360ms; }
+@keyframes dagRise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Sections slide up as they scroll into view. Uses the browser's built-in
+   scroll-driven animations (no JavaScript). Browsers without support simply
+   show the section normally. */
+@supports (animation-timeline: view()) {
+  .dag-reveal {
+    animation: dagReveal linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% cover 22%;
+  }
+}
+@keyframes dagReveal {
+  from { opacity: 0; transform: translateY(36px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Team banner: logo floats gently, title gets one light sweep on arrival. */
+.dag-float {
+  animation: dagFloat 6s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes dagFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.dag-title-sweep {
+  background-size: 220% 100%;
+  animation: dagSweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+@keyframes dagSweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* Cards: lift and glow on hover (desktop), press feedback on touch. */
+.dag-card {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+@media (hover: hover) {
+  .dag-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 40px -12px var(--accent-glow, rgba(239, 63, 51, 0.55));
+  }
+}
+.dag-press:not(.dag-card) {
+  transition: transform 0.15s ease, color 0.3s ease, background-color 0.3s ease;
+}
+.dag-press:active {
+  transform: scale(0.96);
+}
+
+/* Golden shine across the Player of the Month card. */
+.dag-shine {
+  position: relative;
+  overflow: hidden;
+}
+.dag-shine::after {
+  content: "";
+  position: absolute;
+  inset: -50% auto -50% -60%;
+  width: 40%;
+  transform: translateX(0) rotate(20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 220, 150, 0.18), transparent);
+  animation: dagShine 5.5s ease-in-out 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes dagShine {
+  0% { transform: translateX(0) rotate(20deg); }
+  35%, 100% { transform: translateX(520%) rotate(20deg); }
+}
+
+/* Sliding highlight behind the active tab (team tabs, home nav, admin tabs). */
+.dag-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 0.75rem;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1), height 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform, width;
+}
+.dag-pill-instant {
+  transition: none !important;
+}
+
+/* Thin bar at the very top while the next page loads. */
+.dag-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 300;
+  height: 3px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--accent-color, #ef3f33), #ffb199, var(--accent-color, #ef3f33));
+  box-shadow: 0 0 12px var(--accent-glow, rgba(239, 63, 51, 0.55));
+  pointer-events: none;
+  transition: transform 0.35s ease, opacity 0.3s ease 0.15s;
+}
+
+/* Ring meters fill up from zero. */
+@property --dag-ring {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+.dag-ring {
+  animation: dagRingFill 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+@keyframes dagRingFill {
+  from { --dag-ring: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dag-page > *,
+  .dag-stagger > *,
+  .dag-reveal,
+  .dag-float,
+  .dag-title-sweep,
+  .dag-shine::after,
+  .dag-ring {
+    animation: none !important;
+  }
+  .dag-card,
+  .dag-press,
+  .dag-pill,
+  .dag-progress {
+    transition: none !important;
+  }
+  .dag-card:hover {
+    transform: none;
+  }
 }

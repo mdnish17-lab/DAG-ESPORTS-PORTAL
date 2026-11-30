@@ -14,7 +14,7 @@ import {
 import type { ImprovementTarget } from '../../../lib/improvementTargets';
 import RemoteImage from '../../../lib/RemoteImage';
 import Ring from '../../../lib/Ring';
-import { T, LangToggle } from '../../../lib/i18n';
+import { T } from '../../../lib/i18n';
 import WeeklyPerformanceChart from '../../evaluation/WeeklyPerformanceChart';
 
 // Public, cached profile. Refreshed at most every 5 minutes.
@@ -111,7 +111,6 @@ export default async function PlayerProfilePage({ params }: Params) {
           <Link href={teamHref('/roster', player.team)} className="inline-flex min-h-9 items-center hover:text-accent"><T k="player.rosterOf" vars={{ team: player.team }} /></Link>
           <span aria-hidden="true">/</span>
           <span className="text-gray-200">{player.ign}</span>
-          <LangToggle className="ml-auto" />
         </nav>
 
         <header className="relative overflow-hidden rounded-3xl border border-accent/30 bg-accent-deep/80 p-5 shadow-[0_10px_50px_var(--accent-glow-soft)] sm:p-8">

@@ -201,7 +201,7 @@ export default function EvaluationPage() {
           ) : playersOnly.length === 0 ? (
             <p className="text-gray-500 italic py-10 text-center">{t('eval.empty', { team: activeTeam })}</p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div className="dag-stagger grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               {playersOnly.map((player) => (
                 <button type="button" key={player.id} onClick={() => handlePlayerClick(player)} aria-pressed={selectedPlayer?.id === player.id}
                   className={`bg-[#1a1a1a]/80 backdrop-blur p-4 sm:p-5 rounded-xl border transition-all flex flex-col items-center text-center cursor-pointer group shadow-lg hover:-translate-y-1.5 ${
@@ -250,7 +250,7 @@ export default function EvaluationPage() {
                 <p className="text-center text-accent py-16 font-bold animate-pulse tracking-widest uppercase">Calculating metrics...</p>
               ) : summary ? (
                 <div className="relative z-10">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
+                  <div className="dag-stagger grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
                     <div className="bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
                       <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest">{t('eval.attendance')}</h4>
                       <Ring value={summary.attendanceRate} size={96} />

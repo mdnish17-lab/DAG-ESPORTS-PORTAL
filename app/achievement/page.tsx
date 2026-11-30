@@ -57,7 +57,7 @@ export default function AchievementsPage() {
         </h2>
 
         {!loading && !loadError && achievements.length > 0 && (
-          <div className="mx-auto mb-8 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
+          <div className="dag-stagger mx-auto mb-8 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
             <div className="rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
               <p className="text-2xl font-black text-yellow-400 sm:text-3xl">{achievements.length}</p>
               <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.trophies')}</p>
@@ -80,7 +80,7 @@ export default function AchievementsPage() {
         ) : achievements.length === 0 ? (
           <p className="py-16 text-center italic text-gray-500">{t('ach.empty', { team: activeTeam })}</p>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <div className="dag-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {achievements.map((ach) => (
               <article key={ach.id}
                 className="group overflow-hidden rounded-2xl border border-yellow-900/40 bg-[#1a1a1a]/90 shadow-2xl backdrop-blur transition-all hover:-translate-y-1.5 hover:border-yellow-500/60 hover:shadow-[0_0_30px_rgba(234,179,8,0.2)]">
