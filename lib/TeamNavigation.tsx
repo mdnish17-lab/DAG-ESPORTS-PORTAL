@@ -10,7 +10,6 @@ const tabs: Array<{ href: string; key: TKey }> = [
   { href: '/roster', key: 'nav.roster' },
   { href: '/achievement', key: 'nav.achievement' },
   { href: '/evaluation', key: 'nav.evaluation' },
-  { href: '/stats', key: 'nav.stats' },
 ];
 
 /**
@@ -41,8 +40,12 @@ export default function TeamNavigation({ current, team }: { current: string; tea
             </Link>
           );
         })}
+        <Link href="/app" aria-label="App and alerts" title="App & alerts"
+          className="dag-press relative z-10 ml-auto flex min-h-11 min-w-11 shrink-0 snap-start items-center justify-center rounded-xl text-base text-gray-300 hover:bg-white/5 hover:text-white">
+          🔔
+        </Link>
         <Link href="/management"
-          className="dag-press relative z-10 ml-auto flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-accent/35 px-4 text-center text-xs font-black uppercase tracking-wide text-accent transition-colors hover:bg-accent/15">
+          className="dag-press relative z-10 flex min-h-11 shrink-0 snap-start items-center justify-center rounded-xl border border-accent/35 px-4 text-center text-xs font-black uppercase tracking-wide text-accent transition-colors hover:bg-accent/15">
           {t('nav.management')}
         </Link>
       </div>

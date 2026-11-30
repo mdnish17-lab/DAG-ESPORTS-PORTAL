@@ -144,9 +144,6 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
           problems.push(`${label}: ${res.error.message}`);
         }
       }
-      // Picks & bans (SQL 18). Missing table = no drafts recorded yet.
-      const draftRes = matchIds.length ? await supabase.from('match_drafts').select('*').in('match_id', matchIds) : { data: [], error: null };
-      if (draftRes.error && !['42P01', 'PGRST205'].includes(draftRes.error.code || '')) problems.push('match_drafts: ' + draftRes.error.message);
       // Weekly KPI rows (only if the optional table is in use).
       const weeklyKpi = await supabase.from('weekly_player_kpi').select('*').eq('team', activeTeam).gte('week_start', start).lte('week_start', end);
       if (weeklyKpi.error && !['42P01', 'PGRST205'].includes(weeklyKpi.error.code || '')) problems.push('weekly_player_kpi: ' + weeklyKpi.error.message);
@@ -168,7 +165,6 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
         month,
         matches: matches || [],
         player_assessments: stats.data || [],
-        match_drafts: draftRes.error ? [] : (draftRes.data || []),
         roster_snapshot: roster.data || [],
         weekly_reports: reports.data || [],
         weekly_targets: targets.data || [],
@@ -183,7 +179,6 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
         counts: {
           matches: snapshot.matches.length,
           player_assessments: snapshot.player_assessments.length,
-          match_drafts: snapshot.match_drafts.length,
           roster: snapshot.roster_snapshot.length,
           weekly_reports: snapshot.weekly_reports.length,
           weekly_targets: snapshot.weekly_targets.length,

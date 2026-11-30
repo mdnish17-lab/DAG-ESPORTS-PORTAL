@@ -15,7 +15,6 @@ import UpcomingMatches from './tabs/UpcomingMatches';
 import AchievementsManager from './tabs/AchievementsManager';
 import MonthlyArchives from './tabs/MonthlyArchives';
 import { MATCH_TYPES } from './shared';
-import DraftEditor, { emptyDraft, draftHasContent, loadDraft, saveDraft, type Draft } from './DraftEditor';
 import { getTeamTheme, themeStyle } from '../../lib/teamTheme';
 import TeamSelector from '../../lib/TeamSelector';
 import { supabase } from '../../lib/supabase';
@@ -25,6 +24,7 @@ import { notify, confirmDialog } from '../../lib/feedback';
 import { confirmLeaveUnsaved, hasUnsavedWork } from '../../lib/unsavedGuard';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ImageUploadField, MultiImageUploadField } from '../../lib/ImageUploadField';
+import { sendAlert } from '../../lib/sendAlert';
 
 const MATCH_LOG_TYPES = [...MATCH_TYPES, ...ATTENDANCE_ONLY_TYPES];
 const TABS = ['Coach Dashboard', 'Guide', 'Roster', 'Match Log', 'Player Evaluation', 'Weekly Report', 'Upcoming', 'Achievements', 'Monthly Archives'] as const;
@@ -72,7 +72,8 @@ export default function AdminPage() {
   const [oppScore, setOppScore] = useState('0');
   const [matchReview, setMatchReview] = useState('');
   const [matchScreenshots, setMatchScreenshots] = useState(''); // one image URL per line
-  const [draft, setDraft] = useState<Draft>(emptyDraft());
+  // True while entering the result of a scheduled match, so followers get a result alert.
+  const [resultFromSchedule, setResultFromSchedule] = useState(false);
   const [focusEvalMatchId, setFocusEvalMatchId] = useState<number | null>(null);
   const [evalOpenVersion, setEvalOpenVersion] = useState(0);
   const [reportFocus, setReportFocus] = useState<{ playerId: number; weekStart: string } | null>(null);
@@ -156,11 +157,8 @@ export default function AdminPage() {
         if (error) throw error;
         savedId = data.id;
       }
-      // The draft is saved separately; a draft problem never undoes the saved match.
-      if (draftHasContent(draft) || editingMatchId != null) {
-        try { await saveDraft(savedId, draft); }
-        catch (draftErr) { notify('Match saved, but the draft was not: ' + (draftErr instanceof Error ? draftErr.message : 'unknown error'), 'error'); }
-      }
+      // New results (or a scheduled match getting its score) alert followers; later corrections don't.
+      if (editingMatchId == null || resultFromSchedule) sendAlert({ type: 'result', matchId: savedId });
       notify(editingMatchId ? 'Match Log updated. Existing player evaluations are preserved.' : 'Match registered! Now open Player Evaluation to rate the players in this match.', 'success');
       resetMatchForm();
       void loadData();
@@ -173,11 +171,12 @@ export default function AdminPage() {
     setEditingMatchId(null);
     setMatchDate(''); setMatchType('Scrim'); setOpponentName(''); setOpponentLogo('');
     setDagScore('0'); setOppScore('0'); setMatchReview(''); setMatchScreenshots('');
-    setDraft(emptyDraft());
+    setResultFromSchedule(false);
   }
 
   // Opened from Upcoming → "Enter result" after the user confirmed there.
   function prefillResultFromSchedule(m: any) {
+    setResultFromSchedule(true);
     setEditingMatchId(m.id);
     setMatchDate(m.match_date);
     setMatchType(m.match_type || 'Scrim');
@@ -187,14 +186,13 @@ export default function AdminPage() {
     setOppScore('');
     setMatchReview(m.match_review || '');
     setMatchScreenshots(m.result_screenshots || '');
-    setDraft(emptyDraft());
-    void loadDraft(m.id).then(setDraft);
     setActiveTab('Match Log');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function startEditMatch(m: any) {
     if (!canMatches) return;
+    setResultFromSchedule(false);
     setActiveTab('Match Log');
     setEditingMatchId(m.id);
     setMatchDate(m.match_date);
@@ -205,8 +203,6 @@ export default function AdminPage() {
     setOppScore(String(m.opponent_score ?? 0));
     setMatchReview(m.match_review || '');
     setMatchScreenshots(m.result_screenshots || '');
-    setDraft(emptyDraft());
-    void loadDraft(m.id).then(setDraft);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -369,7 +365,6 @@ export default function AdminPage() {
                   <label className="text-sm font-bold text-gray-300">Full Match Review
                     <textarea rows={4} value={matchReview} onChange={(e) => setMatchReview(e.target.value)} placeholder="Team-level match analysis..." className="mt-2 w-full resize-y rounded-lg border border-gray-700 bg-[#121212] px-4 py-3 text-white outline-none focus:border-accent" />
                   </label>
-                  <DraftEditor value={draft} onChange={setDraft} roster={roster} />
                   <MultiImageUploadField label="Match result screenshots" value={matchScreenshots} onChange={setMatchScreenshots} folder="screenshots" />
                   <button type="submit" disabled={submitting} className="rounded-xl bg-accent px-6 py-4 font-black uppercase text-white hover:brightness-110 disabled:opacity-50">
                     {submitting ? 'Saving...' : editingMatchId ? 'Update Match Log' : 'Register Completed Match'}

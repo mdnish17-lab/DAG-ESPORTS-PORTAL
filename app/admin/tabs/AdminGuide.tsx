@@ -15,7 +15,6 @@ export default function AdminGuide() {
         <p><strong>7. Weekly Coach Reports:</strong> Approved coaches can write a weekly comment and next-week improvement goals for each player in Weekly Report. These notes appear on the public Evaluation page. Coach access must be enabled individually in Supabase.</p>
         <p><strong>8. Team Achievements:</strong> Add tournament placements in the Achievements tab to display them on the Achievement page.</p>
         <p><strong>Photos &amp; screenshots:</strong> Use the Upload buttons instead of pasting links. Photos are shrunk automatically on your phone before upload (a 4 MB screenshot becomes about 200 KB), so storage lasts much longer. Pasting a link still works.</p>
-        <p><strong>Draft (picks &amp; bans):</strong> In Match Log, open “Draft — picks &amp; bans” to record each side’s picks and bans. They feed the public Stats page (head-to-head and hero stats). Optional — leave it empty if you didn’t track the draft.</p>
         <p><strong>Monthly Archives:</strong> At the start of each month, open Monthly Archives and archive the previous month. The archive is a permanent copy of matches, assessments, attendance, reports and screenshots. It can be downloaded but never edited. The 3-month retention check is a preview only — nothing is deleted automatically.</p>
         <p><strong>9. Account Settings:</strong> Manage your password from Management → Account Settings, outside the coaching workspace.</p>
       </div>

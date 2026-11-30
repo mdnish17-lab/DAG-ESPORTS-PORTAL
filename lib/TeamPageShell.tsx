@@ -4,6 +4,7 @@ import Image from 'next/image';
 import type { ReactNode } from 'react';
 import TeamNavigation from './TeamNavigation';
 import TeamSelector from './TeamSelector';
+import TeamLogo from './TeamLogo';
 import { getTeamTheme, themeStyle } from './teamTheme';
 
 type Props = {
@@ -46,8 +47,9 @@ export default function TeamPageShell({ team, onTeamChange, section, current, ba
             <h1 key={team} className="dag-title-sweep break-words bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-3xl font-black uppercase leading-tight text-transparent drop-shadow-lg sm:text-5xl md:text-6xl">{team}</h1>
             <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-gray-300 sm:text-sm">{section}</p>
           </div>
-          <Image key={team} src={theme.logo} alt={`${team} logo`} width={190} height={190} priority
-            className="dag-float relative h-24 w-24 object-contain drop-shadow-2xl sm:h-36 sm:w-36 md:h-[190px] md:w-[190px]" />
+          <span key={team} className="dag-float relative block animate-fadeIn">
+            <TeamLogo team={team} size={176} fluid priority className="h-24 w-24 ring-4 sm:h-36 sm:w-36 md:h-44 md:w-44" />
+          </span>
         </header>
 
         <TeamNavigation current={current} team={team} />

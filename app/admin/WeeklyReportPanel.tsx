@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { formatWeek, weekStartOf } from '../../lib/weeklyKpi';
 import WeeklyImprovementTargets from './WeeklyImprovementTargets';
 import { confirmDialog } from '../../lib/feedback';
+import { sendAlert } from '../../lib/sendAlert';
 
 type PlayerSummary = { id: number; ign: string; role?: string };
 type Props = { activeTeam: string; roster: PlayerSummary[]; initialPlayerId?: number; initialWeekStart?: string };
@@ -82,6 +83,7 @@ export default function WeeklyReportPanel({ activeTeam, roster, initialPlayerId,
     const monday = weekStartOf(weekStart);
     if (!monday) { setError('Choose a valid week.'); return; }
     setSaving(true);
+    const isNew = !reports.some((r) => r.player_id === Number(playerId) && r.week_start === monday);
     const payload = {
       player_id: Number(playerId), team: activeTeam, week_start: monday,
       coach_comment: coachComment.trim(), improvements: improvements.trim(), updated_at: new Date().toISOString(),
@@ -90,6 +92,8 @@ export default function WeeklyReportPanel({ activeTeam, roster, initialPlayerId,
       .upsert(payload, { onConflict: 'player_id,week_start' }).select('id,player_id,team,week_start,coach_comment,improvements,updated_at').single();
     setSaving(false);
     if (saveError) { setError('Save failed: ' + saveError.message); return; }
+    // Followers are alerted the first time a report is published, not on every edit.
+    if (isNew && data?.id) sendAlert({ type: 'report', reportId: data.id });
     setReports((prev) => [data as Report, ...prev.filter((r) => r.id !== data.id)].sort((a, b) => b.week_start.localeCompare(a.week_start)));
     setNotice('Weekly coach report saved. It now appears for this player on the public Evaluation page.');
   }

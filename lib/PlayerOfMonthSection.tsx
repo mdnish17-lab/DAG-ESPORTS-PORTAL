@@ -1,10 +1,10 @@
-import Image from 'next/image';
 import Link from 'next/link';
 import { createPublicClient } from './supabase-public';
 import { rankPlayersOfMonth, malaysiaMonth, monthBounds, type MonthCandidate, type MonthStat, type MonthProfile, type MonthMatch } from './playerOfMonth';
-import { getTeamTheme, themeStyle } from './teamTheme';
+import { themeStyle } from './teamTheme';
 import { playerPath } from './site';
 import RemoteImage from './RemoteImage';
+import TeamLogo from './TeamLogo';
 import { T } from './i18n';
 
 /**
@@ -91,7 +91,7 @@ export default async function PlayerOfMonthSection() {
                   <p className="truncate font-black">{c.player.ign}</p>
                   <p className="truncate text-[11px] text-gray-400">{c.player.team} · {c.score.toFixed(2)}</p>
                 </div>
-                <Image src={getTeamTheme(c.player.team).logo} alt="" width={28} height={28} className="ml-auto h-7 w-7 shrink-0 object-contain opacity-70" />
+                <TeamLogo team={c.player.team} size={28} alt="" className="ml-auto opacity-80 ring-1" />
               </Link>
             ))}
           </div>

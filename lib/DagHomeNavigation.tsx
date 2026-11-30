@@ -16,7 +16,7 @@ const SECTIONS: Array<{ id: string; key: TKey }> = [
  * Organization navigation. On the home page it sticks to the top and the
  * highlight follows the section you are reading (scroll-spy).
  */
-export default function DagHomeNavigation({ current = 'home' }: { current?: 'home' | 'planner' }) {
+export default function DagHomeNavigation({ current = 'home' }: { current?: 'home' | 'planner' | 'app' }) {
   const t = useT();
   const onHome = current === 'home';
   const [visible, setVisible] = useState<string[]>(SECTIONS.map((s) => s.id));
@@ -54,6 +54,9 @@ export default function DagHomeNavigation({ current = 'home' }: { current?: 'hom
         <Link ref={itemRef('planner')} href="/planner" aria-current={current === 'planner' ? 'page' : undefined}
           className={`${link} ${current === 'planner' ? 'text-red-50' : 'text-gray-300 hover:text-white'}`}>
           {t('nav.planner')}
+        </Link>
+        <Link ref={itemRef('app')} href="/app" className={`${link} ${current === 'app' ? 'text-red-50' : 'text-gray-300 hover:text-white'}`}>
+          🔔 App &amp; Alerts
         </Link>
         <Link href="/management"
           className={`${link} border border-red-500/50 bg-red-500/10 font-black text-red-200 hover:bg-red-500/20`}>

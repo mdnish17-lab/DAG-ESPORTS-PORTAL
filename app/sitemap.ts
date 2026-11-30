@@ -12,9 +12,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 },
     { url: `${base}/planner`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
+    { url: `${base}/app`, lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
   ];
   for (const team of TEAMS) {
-    for (const path of ['/team-performance', '/roster', '/achievement', '/evaluation', '/stats']) {
+    for (const path of ['/team-performance', '/roster', '/achievement', '/evaluation']) {
       pages.push({ url: base + teamHref(path, team), lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
     }
   }

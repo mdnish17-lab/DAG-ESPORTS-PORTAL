@@ -1,8 +1,8 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { getTeamTheme, themeStyle, TEAM_DIVISIONS } from '../lib/teamTheme';
+import { themeStyle, TEAM_DIVISIONS } from '../lib/teamTheme';
 import DagHomeNavigation from '../lib/DagHomeNavigation';
 import RemoteImage from '../lib/RemoteImage';
+import TeamLogo from '../lib/TeamLogo';
 import PlayerOfMonthSection from '../lib/PlayerOfMonthSection';
 import { createPublicClient } from '../lib/supabase-public';
 import { teamHref } from '../lib/site';
@@ -74,9 +74,8 @@ export default async function DagEsportsHome() {
       <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 md:pt-16">
         <section aria-labelledby="dag-title" className="relative overflow-hidden rounded-[2rem] border border-red-500/30 bg-gradient-to-b from-[#291111] via-[#171010] to-[#0e0b0b] px-5 py-10 text-center shadow-[0_28px_100px_rgba(0,0,0,0.4)] sm:px-10 md:py-16">
           <div className="pointer-events-none absolute -right-16 -top-20 h-80 w-80 rounded-full bg-red-600/10 blur-[95px]" />
-          <div className="dag-float relative mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full border border-red-300/30 bg-black/30 p-3 shadow-[0_0_60px_rgba(235,63,51,0.20)] sm:h-40 sm:w-40">
-            <Image src="/team-logos/dag-esports.webp" alt="DAG Esports official logo" width={180} height={180}
-              className="h-full w-full rounded-full object-contain" priority />
+          <div className="dag-float relative mx-auto mb-6 w-fit rounded-full p-1.5 shadow-[0_0_60px_rgba(235,63,51,0.25)] [background:conic-gradient(from_180deg,rgba(255,120,100,0.7),rgba(120,20,20,0.2),rgba(255,120,100,0.7))]">
+            <TeamLogo team="DAG Esports" size={160} fluid priority alt="DAG Esports official logo" className="h-32 w-32 ring-0 sm:h-40 sm:w-40" />
           </div>
           <div className="dag-stagger">
           <p className="text-xs font-black uppercase tracking-[0.45em] text-red-300">De Ant Gaming</p>
@@ -110,7 +109,7 @@ export default async function DagEsportsHome() {
           </div>
         </section>
 
-        <section id="dag-teams" className="mt-14 scroll-mt-24">
+        <section id="dag-teams" className="mt-16 scroll-mt-24">
           <div className="text-center">
             <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.divisions" /></p>
             <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl"><T k="nav.teamList" /></h2>
@@ -126,7 +125,6 @@ export default async function DagEsportsHome() {
                 </div>
                 <div className="dag-reveal grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {names.map((team) => {
-                    const theme = getTeamTheme(team);
                     const intro = team === 'DAG Ladies' ? profile.ladies_intro
                       : team === 'DAG Montrix' ? profile.montrix_intro
                       : teamIntros[team] || fallbackIntros[team] || 'Explore this DAG Esports team.';
@@ -134,12 +132,11 @@ export default async function DagEsportsHome() {
                       <Link key={team} href={teamHref('/team-performance', team)}
                         style={themeStyle(team)}
                         className="dag-card dag-press group flex min-h-64 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-4 py-6 text-center hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                        <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-black/40 p-2 sm:h-36 sm:w-36">
-                          <Image src={theme.logo} width={150} height={150}
-                            alt={team + ' team logo'} className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:rotate-[-4deg] group-hover:scale-110" />
-                        </div>
+                        <span className="block transition-transform duration-500 ease-out group-hover:rotate-[-4deg] group-hover:scale-105">
+                          <TeamLogo team={team} size={128} alt={team + ' team logo'} />
+                        </span>
                         <h4 className="mt-5 text-lg font-black uppercase tracking-wide text-white">{team}</h4>
-                        <p className="mt-2 max-w-xs whitespace-pre-line text-xs leading-5 text-gray-300">{intro}</p>
+                        <p className="mt-2 line-clamp-3 max-w-xs whitespace-pre-line text-xs leading-5 text-gray-300">{intro}</p>
                         <span className="mt-auto pt-5 text-[11px] font-black uppercase tracking-widest text-accent group-hover:text-white"><T k="home.exploreTeam" /> →</span>
                       </Link>
                     );

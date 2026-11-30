@@ -421,3 +421,29 @@ h1, h2, h3, h4, p, li, td, th {
     transform: none;
   }
 }
+
+/* KPI radar: player shape grows out from the centre. */
+.dag-radar-shape {
+  animation: dagRadarIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+@keyframes dagRadarIn {
+  from { transform: scale(0.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dag-radar-shape { animation: none !important; }
+}
+
+/* Player card tiers */
+.dag-card-gold { background: linear-gradient(155deg, #fff1b8 0%, #e8b84a 28%, #8a5a12 62%, #2b1a05 100%); }
+.dag-card-silver { background: linear-gradient(155deg, #ffffff 0%, #c9d2dc 30%, #6b7682 65%, #1c2026 100%); }
+.dag-card-bronze { background: linear-gradient(155deg, #ffd7b0 0%, #c47a3c 32%, #6b3515 66%, #1f0e05 100%); }
+.dag-card-unrated { background: linear-gradient(155deg, #4b4b55 0%, #26262d 50%, #111114 100%); }
+
+/* Player card tilts slightly towards the pointer (desktop only). */
+.dag-tilt {
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: perspective(900px);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .dag-tilt:hover { transform: perspective(900px) rotateX(5deg) rotateY(-8deg) scale(1.02); }
+}
