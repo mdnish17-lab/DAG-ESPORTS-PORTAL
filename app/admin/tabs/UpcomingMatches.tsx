@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { notify, confirmDialog } from '../../../lib/feedback';
 import { MATCH_TYPES, formatTime, todayMalaysia } from '../shared';
+import { ImageUploadField } from '../../../lib/ImageUploadField';
 
 type Props = {
   activeTeam: string;
@@ -92,7 +93,7 @@ export default function UpcomingMatches({ activeTeam, matches, canMatches, canDe
             </select>
             <input type="text" placeholder="Opponent Name *" value={upOpponent} onChange={(e) => setUpOpponent(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 outline-none w-full sm:w-2/3" required />
           </div>
-          <input type="text" placeholder="Opponent Logo URL" value={upLogo} onChange={(e) => setUpLogo(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 outline-none" />
+          <ImageUploadField label="Opponent logo (optional)" value={upLogo} onChange={setUpLogo} kind="logo" folder="opponents" />
           <button type="submit" disabled={submitting} className="min-h-11 disabled:opacity-50 bg-blue-700 hover:bg-blue-600 font-bold uppercase py-2 rounded mt-2 text-white">Add to Schedule</button>
         </form>
       </div>}

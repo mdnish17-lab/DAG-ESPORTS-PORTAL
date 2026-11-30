@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { confirmDialog } from '../../lib/feedback';
+import { MultiImageUploadField } from '../../lib/ImageUploadField';
 
 export const ATTENDANCE_ONLY_TYPES = ['Rank', 'MLBB Rising Open (MRO)'] as const;
 export type AttendanceOnlyType = (typeof ATTENDANCE_ONLY_TYPES)[number];
@@ -170,11 +171,7 @@ export default function AttendanceOnlyActivities({ activeTeam, roster, activityT
           Activity date
           <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={fieldClass} required />
         </label>
-        <label className="text-xs font-bold text-gray-300">
-          Match screenshots (one URL per line, optional)
-          <textarea rows={3} value={screenshots} onChange={(event) => setScreenshots(event.target.value)}
-            placeholder="https://example.com/match.jpg" className={fieldClass + ' resize-y text-xs'} />
-        </label>
+        <MultiImageUploadField label="Match screenshots (optional)" value={screenshots} onChange={setScreenshots} folder="screenshots" />
         <div className="rounded-lg border border-gray-700 bg-[#111] p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

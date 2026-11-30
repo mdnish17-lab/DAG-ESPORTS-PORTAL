@@ -3,8 +3,10 @@ import Link from 'next/link';
 import { getTeamTheme, themeStyle, TEAM_DIVISIONS } from '../lib/teamTheme';
 import DagHomeNavigation from '../lib/DagHomeNavigation';
 import RemoteImage from '../lib/RemoteImage';
+import PlayerOfMonthSection from '../lib/PlayerOfMonthSection';
 import { createPublicClient } from '../lib/supabase-public';
 import { teamHref } from '../lib/site';
+import { T, type TKey } from '../lib/i18n';
 
 // Rendered on the server and cached; refreshed at most once a minute,
 // so visitors get a finished page instead of a "Loading..." flash.
@@ -81,16 +83,16 @@ export default async function DagEsportsHome() {
           <h2 className="mt-5 text-xl font-black text-white sm:text-2xl">{profile.intro_title}</h2>
           <p className="mx-auto mt-3 max-w-3xl whitespace-pre-line text-sm leading-7 text-gray-300 sm:text-base">{profile.intro_body}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400">
-            <span className="rounded-full border border-white/15 px-4 py-2">Seven Teams</span>
-            <span className="rounded-full border border-white/15 px-4 py-2">One Organization</span>
+            <span className="rounded-full border border-white/15 px-4 py-2"><T k="home.sevenTeams" /></span>
+            <span className="rounded-full border border-white/15 px-4 py-2"><T k="home.oneOrg" /></span>
           </div>
         </section>
 
         <DagHomeNavigation />
 
         <section id="about-owner" className="mt-12 scroll-mt-6 rounded-3xl border border-gray-800 bg-[#171313]/90 p-5 sm:p-8">
-          <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400">Meet the leadership</p>
-          <h2 className="mt-2 text-2xl font-black uppercase sm:text-3xl">Meet the Owner</h2>
+          <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.leadership" /></p>
+          <h2 className="mt-2 text-2xl font-black uppercase sm:text-3xl"><T k="nav.meetOwner" /></h2>
           <div className="mt-6 flex flex-col items-center gap-6 md:flex-row md:items-start">
             <div className="flex h-48 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-950/70 to-black/60">
               <RemoteImage src={profile.owner_photo_url} width={200} height={220}
@@ -99,26 +101,26 @@ export default async function DagEsportsHome() {
                 fallback={<span className="text-center text-5xl text-red-300/65" aria-label="Owner portrait pending">✦</span>} />
             </div>
             <div className="min-w-0 flex-1 text-center md:text-left">
-              <h3 className="text-2xl font-black text-white">{profile.owner_name || 'Owner profile coming soon'}</h3>
+              <h3 className="text-2xl font-black text-white">{profile.owner_name || <T k="home.ownerSoon" />}</h3>
               <p className="mt-1 text-sm font-bold uppercase tracking-wider text-red-300">{profile.owner_title}</p>
-              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-gray-300">{profile.owner_bio || 'The owner’s introduction and biography can be published from Management → Admin.'}</p>
+              <p className="mt-4 whitespace-pre-line text-sm leading-7 text-gray-300">{profile.owner_bio || <T k="home.ownerBioEmpty" />}</p>
             </div>
           </div>
         </section>
 
         <section id="dag-teams" className="mt-14 scroll-mt-6">
           <div className="text-center">
-            <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400">Explore our divisions</p>
-            <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl">Team List</h2>
-            <p className="mt-3 text-sm text-gray-400">Explore seven teams across our Men and Ladies Divisions. Select a team for performance, roster, achievements and evaluations.</p>
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.divisions" /></p>
+            <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl"><T k="nav.teamList" /></h2>
+            <p className="mt-3 text-sm text-gray-400"><T k="home.teamListIntro" /></p>
           </div>
           <div className="mt-8 space-y-11">
             {Object.entries(TEAM_DIVISIONS).map(([division, names]) => (
               <div key={division} className="rounded-3xl border border-white/10 bg-[#140f0f]/85 p-4 sm:p-6">
                 <div className="mb-5 flex items-center gap-3">
                   <span className="h-7 w-1.5 rounded-full bg-red-400" aria-hidden="true" />
-                  <h3 className="text-xl font-black uppercase tracking-wider text-white sm:text-2xl">{division}</h3>
-                  <span className="ml-auto rounded-full border border-white/15 px-3 py-1 text-xs text-gray-400">{names.length} Teams</span>
+                  <h3 className="text-xl font-black uppercase tracking-wider text-white sm:text-2xl"><T k={`division.${division}` as TKey} /></h3>
+                  <span className="ml-auto rounded-full border border-white/15 px-3 py-1 text-xs text-gray-400"><T k="home.teams" vars={{ n: names.length }} /></span>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {names.map((team) => {
@@ -136,7 +138,7 @@ export default async function DagEsportsHome() {
                         </div>
                         <h4 className="mt-5 text-lg font-black uppercase tracking-wide text-white">{team}</h4>
                         <p className="mt-2 max-w-xs whitespace-pre-line text-xs leading-5 text-gray-300">{intro}</p>
-                        <span className="mt-auto pt-5 text-[11px] font-black uppercase tracking-widest text-accent group-hover:text-white">Explore Team →</span>
+                        <span className="mt-auto pt-5 text-[11px] font-black uppercase tracking-widest text-accent group-hover:text-white"><T k="home.exploreTeam" /> →</span>
                       </Link>
                     );
                   })}
@@ -146,15 +148,17 @@ export default async function DagEsportsHome() {
           </div>
         </section>
 
+        <PlayerOfMonthSection />
+
         <section id="dag-hall-of-fame" className="mt-16 scroll-mt-6">
           <div className="text-center">
-            <p className="text-xs font-black uppercase tracking-[0.25em] text-amber-300">Our Legacy</p>
-            <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl">🏆 DAG Hall of Fame</h2>
-            <p className="mt-3 text-sm text-gray-400">Honoring standout achievements from all seven DAG Esports teams.</p>
+            <p className="text-xs font-black uppercase tracking-[0.25em] text-amber-300"><T k="home.legacy" /></p>
+            <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl">🏆 DAG <T k="nav.hallOfFame" /></h2>
+            <p className="mt-3 text-sm text-gray-400"><T k="home.hofIntro" /></p>
           </div>
           {featured.length === 0 ? (
               <div className="mt-8 rounded-2xl border border-dashed border-amber-700/40 bg-black/25 p-8 text-center text-sm text-gray-400">
-                Featured achievements will appear here when selected by the organization owner.
+                <T k="home.hofEmpty" />
                 {notice && <p className="mt-3 text-xs text-gray-500">{notice}</p>}
               </div>
             ) : (
@@ -177,7 +181,7 @@ export default async function DagEsportsHome() {
 
         <footer className="mt-16 border-t border-gray-800 pt-7 text-center text-xs text-gray-500">
           <p>© {year} DAG Esports · De Ant Gaming</p>
-          <Link href="/management" className="mt-3 inline-block text-red-300 hover:underline">Management access</Link>
+          <Link href="/management" className="mt-3 inline-block text-red-300 hover:underline"><T k="home.managementAccess" /></Link>
         </footer>
       </div>
     </main>

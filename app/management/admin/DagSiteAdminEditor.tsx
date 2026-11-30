@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { TEAM_DIVISIONS } from '../../../lib/teamTheme';
+import { ImageUploadField } from '../../../lib/ImageUploadField';
 
 type Profile = {
   id: number;
@@ -169,13 +170,18 @@ export default function DagSiteAdminEditor() {
           <section className="rounded-2xl border border-gray-800 bg-[#171217] p-5 md:p-8">
             <h2 className="text-xl font-black uppercase text-red-300">Website Introduction &amp; Owner Profile</h2>
             <div className="mt-6 grid gap-5 md:grid-cols-2">
-              {fields.map((f) => (
+              {fields.map((f) => f.key === 'owner_photo_url' ? (
+                <div key={f.key} className="text-sm font-bold text-gray-200">
+                  <ImageUploadField label={f.label.replace(' URL', '')} value={profile.owner_photo_url}
+                    onChange={(url) => setProfile((p) => ({ ...p, owner_photo_url: url }))} kind="photo" folder="site" />
+                </div>
+              ) : (
                 <label key={f.key} className={'block text-sm font-bold text-gray-200 ' + (f.multiline ? 'md:col-span-2' : '')}>
                   {f.label}
                   {f.multiline ? (
                     <textarea rows={4} maxLength={f.max} value={profile[f.key]} onChange={(e) => setProfile((p) => ({ ...p, [f.key]: e.target.value }))}
                       className={textField + ' resize-y'} />
-                  ) : <input maxLength={f.max} type={f.key === 'owner_photo_url' ? 'url' : 'text'} value={profile[f.key]}
+                  ) : <input maxLength={f.max} type="text" value={profile[f.key]}
                     onChange={(e) => setProfile((p) => ({ ...p, [f.key]: e.target.value }))} className={textField} />}
                   <span className="mt-1 block text-xs font-normal text-gray-500">{f.description}</span>
                 </label>

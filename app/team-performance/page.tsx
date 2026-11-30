@@ -6,6 +6,7 @@ import RemoteImage from '../../lib/RemoteImage';
 import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
 import { ListSkeleton, LoadError } from '../../lib/PageStates';
+import { useT } from '../../lib/i18n';
 
 const CURRENT = '/team-performance';
 
@@ -27,6 +28,7 @@ const formatTime = (t: string) => {
 };
 
 export default function TeamPerformancePage() {
+  const t = useT();
   const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -79,30 +81,30 @@ export default function TeamPerformancePage() {
   };
 
   return (
-    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Team Performance" current={CURRENT}>
-      {loading ? <ListSkeleton rows={4} label="Loading team performance" />
-        : loadError ? <LoadError what="team performance" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section={t('section.performance')} current={CURRENT}>
+      {loading ? <ListSkeleton rows={4} label={t('state.loading')} />
+        : loadError ? <LoadError what={t('section.performance')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
         : <>
         {/* Stats */}
         <div className="w-full grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
-            <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">Active Roster</h3>
+            <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.roster')}</h3>
             <p className="text-3xl sm:text-4xl font-black">{playerCount}</p>
           </div>
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
-            <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">Matches Played</h3>
+            <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.played')}</h3>
             <p className="text-3xl sm:text-4xl font-black">{matchesPlayed}</p>
           </div>
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-green-900/50 text-center shadow-lg hover:border-green-600/60 transition-colors">
-            <h3 className="text-green-500 text-[10px] font-bold mb-1 uppercase tracking-widest">Total Wins</h3>
+            <h3 className="text-green-500 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.wins')}</h3>
             <p className="text-3xl sm:text-4xl font-black text-green-400">{totalWins}</p>
           </div>
           <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-red-900/50 text-center shadow-lg hover:border-red-600/60 transition-colors">
-            <h3 className="text-red-500 text-[10px] font-bold mb-1 uppercase tracking-widest">Total Losses</h3>
+            <h3 className="text-red-500 text-[10px] font-bold mb-1 uppercase tracking-widest">{t('perf.losses')}</h3>
             <p className="text-3xl sm:text-4xl font-black text-red-500">{totalLosses}</p>
           </div>
           <div className="col-span-2 md:col-span-1 bg-[#1a0a10]/90 backdrop-blur p-4 rounded-xl border-2 border-accent text-center shadow-[0_0_25px_var(--accent-glow-soft)] flex flex-col items-center justify-center">
-            <h3 className="text-accent text-[10px] font-bold mb-2 uppercase tracking-widest">Win Rate</h3>
+            <h3 className="text-accent text-[10px] font-bold mb-2 uppercase tracking-widest">{t('perf.winRate')}</h3>
             <div className="w-20 h-20 rounded-full flex items-center justify-center" style={{ background: `conic-gradient(var(--accent-color) ${winRate * 3.6}deg, rgba(255,255,255,0.08) 0deg)` }}>
               <div className="w-[62px] h-[62px] rounded-full bg-[#1a0a10] flex items-center justify-center">
                 <span className="text-xl font-black text-accent">{winRate}%</span>
@@ -114,7 +116,7 @@ export default function TeamPerformancePage() {
         {/* Recent form */}
         {recentForm.length > 0 && (
           <div className="w-full mt-4 bg-[#1a1a1a]/70 backdrop-blur rounded-xl border border-gray-800 px-5 py-3 flex items-center gap-4 flex-wrap">
-            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Recent Form</span>
+            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{t('perf.form')}</span>
             <div className="flex gap-2">
               {recentForm.map((m) => (
                 <span key={m.id} title={`${m.opponent_name} (${m.dag_score}-${m.opponent_score})`}
@@ -124,17 +126,17 @@ export default function TeamPerformancePage() {
                 </span>
               ))}
             </div>
-            <span className="text-[10px] text-gray-600 ml-auto">Latest first</span>
+            <span className="text-[10px] text-gray-600 ml-auto">{t('perf.latestFirst')}</span>
           </div>
         )}
 
         <div className="w-full mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Upcoming */}
           <div className="lg:col-span-1">
-            <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">Scheduled / Awaiting Result</h2>
+            <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">{t('perf.scheduled')}</h2>
             <div className="flex flex-col gap-4">
               {upcomingMatches.length === 0 ? (
-                <p className="text-gray-500 italic text-sm bg-black/40 p-4 rounded-xl backdrop-blur border border-gray-900">No scheduled matches.</p>
+                <p className="text-gray-500 italic text-sm bg-black/40 p-4 rounded-xl backdrop-blur border border-gray-900">{t('perf.noScheduled')}</p>
               ) : (
                 upcomingMatches.map((match) => (
                   <div key={match.id} className="bg-[#1a1a1a]/80 backdrop-blur border border-gray-800 p-5 rounded-xl flex gap-4 items-center shadow-lg hover:border-accent/60 hover:-translate-y-0.5 transition-all">
@@ -151,7 +153,7 @@ export default function TeamPerformancePage() {
                       {match.match_time && (
                         <p className="text-xs text-gray-400 font-semibold mt-0.5">🕒 {formatTime(match.match_time)}</p>
                       )}
-                      {match.status === 'awaiting_result' && <p className="mt-1 text-xs font-semibold text-amber-300">Awaiting official result</p>}
+                      {match.status === 'awaiting_result' && <p className="mt-1 text-xs font-semibold text-amber-300">{t('perf.awaiting')}</p>}
                     </div>
                   </div>
                 ))
@@ -161,10 +163,10 @@ export default function TeamPerformancePage() {
 
           {/* Match history */}
           <div className="lg:col-span-2">
-            <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">Match History</h2>
+            <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">{t('perf.history')}</h2>
             <div className="flex flex-col gap-4">
               {completedMatches.length === 0 ? (
-                <p className="text-gray-500 italic text-sm bg-black/40 p-4 rounded-xl backdrop-blur border border-gray-900">No match history available.</p>
+                <p className="text-gray-500 italic text-sm bg-black/40 p-4 rounded-xl backdrop-blur border border-gray-900">{t('perf.noHistory')}</p>
               ) : (
                 completedMatches.map((match) => {
                   const screenshots = getScreenshots(match);
@@ -195,7 +197,7 @@ export default function TeamPerformancePage() {
                         <div className="mt-4 border-t border-gray-800/50 pt-4">
                           <button onClick={() => setExpandedReview(expandedReview === match.id ? null : match.id)}
                             className="min-h-11 text-accent text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:text-white transition-colors">
-                            {expandedReview === match.id ? 'Hide Coach Review ▲' : 'Read Coach Review ▼'}
+                            {expandedReview === match.id ? t('perf.hideReview') + ' ▲' : t('perf.readReview') + ' ▼'}
                           </button>
                           {expandedReview === match.id && (
                             <div className="mt-3 p-4 bg-[#121212]/80 rounded-lg border border-gray-800 text-sm text-gray-300 leading-relaxed animate-fadeIn backdrop-blur whitespace-pre-line">
@@ -209,7 +211,7 @@ export default function TeamPerformancePage() {
                         <div className="mt-3 border-t border-gray-800/50 pt-3">
                           <button onClick={() => setExpandedScreenshots(expandedScreenshots === match.id ? null : match.id)}
                             className="min-h-11 text-blue-400 text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:text-blue-300 transition-colors">
-                            {expandedScreenshots === match.id ? `Hide Screenshots (${screenshots.length}) ▲` : `View Match Screenshots (${screenshots.length}) ▼`}
+                            {expandedScreenshots === match.id ? t('perf.hideShots', { n: screenshots.length }) + ' ▲' : t('perf.viewShots', { n: screenshots.length }) + ' ▼'}
                           </button>
                           {expandedScreenshots === match.id && (
                             <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 animate-fadeIn">

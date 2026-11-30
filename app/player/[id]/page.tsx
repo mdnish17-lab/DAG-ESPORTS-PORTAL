@@ -14,6 +14,7 @@ import {
 import type { ImprovementTarget } from '../../../lib/improvementTargets';
 import RemoteImage from '../../../lib/RemoteImage';
 import Ring from '../../../lib/Ring';
+import { T, LangToggle } from '../../../lib/i18n';
 import WeeklyPerformanceChart from '../../evaluation/WeeklyPerformanceChart';
 
 // Public, cached profile. Refreshed at most every 5 minutes.
@@ -105,11 +106,12 @@ export default async function PlayerProfilePage({ params }: Params) {
     <main className="relative min-h-screen overflow-x-clip bg-[#0a0508] px-4 pb-24 pt-6 text-white sm:px-6 sm:pt-10" style={themeStyle(player.team)}>
       <div className="relative z-10 mx-auto w-full max-w-4xl">
         <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-xs text-gray-400">
-          <Link href="/" className="inline-flex min-h-9 items-center hover:text-accent">DAG Home</Link>
+          <Link href="/" className="inline-flex min-h-9 items-center hover:text-accent"><T k="nav.home" /></Link>
           <span aria-hidden="true">/</span>
-          <Link href={teamHref('/roster', player.team)} className="inline-flex min-h-9 items-center hover:text-accent">{player.team} roster</Link>
+          <Link href={teamHref('/roster', player.team)} className="inline-flex min-h-9 items-center hover:text-accent"><T k="player.rosterOf" vars={{ team: player.team }} /></Link>
           <span aria-hidden="true">/</span>
           <span className="text-gray-200">{player.ign}</span>
+          <LangToggle className="ml-auto" />
         </nav>
 
         <header className="relative overflow-hidden rounded-3xl border border-accent/30 bg-accent-deep/80 p-5 shadow-[0_10px_50px_var(--accent-glow-soft)] sm:p-8">
@@ -124,7 +126,7 @@ export default async function PlayerProfilePage({ params }: Params) {
               <h1 className="mt-1 break-all text-4xl font-black uppercase sm:text-5xl">{player.ign}</h1>
               <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                 <span className="rounded-full border border-accent/50 bg-accent/10 px-3 py-1 text-xs font-black uppercase tracking-widest text-accent">{player.role}</span>
-                {player.main_hero && <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold text-gray-200">Signature hero: {player.main_hero}</span>}
+                {player.main_hero && <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-bold text-gray-200"><T k="player.signature" />: {player.main_hero}</span>}
               </div>
               {player.full_name && <p className="mt-3 text-sm text-gray-300">{player.full_name}</p>}
             </div>
@@ -133,25 +135,25 @@ export default async function PlayerProfilePage({ params }: Params) {
 
         <section aria-label="Season summary" className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <div className="flex flex-col items-center rounded-2xl border border-gray-800 bg-[#141114]/90 p-4 text-center">
-            <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-gray-400">Attendance</h2>
+            <h2 className="mb-3 text-[11px] font-black uppercase tracking-widest text-gray-400"><T k="player.attendance" /></h2>
             <Ring value={summary.attendanceRate} size={92} />
             <p className="mt-2 text-xs text-gray-500">{summary.attended} / {ids.length} matches</p>
           </div>
           <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-800 bg-[#141114]/90 p-4 text-center">
-            <h2 className="mb-1 text-[11px] font-black uppercase tracking-widest text-gray-400">Matches played</h2>
+            <h2 className="mb-1 text-[11px] font-black uppercase tracking-widest text-gray-400"><T k="player.matchesPlayed" /></h2>
             <p className="text-5xl font-black">{summary.played}</p>
             <p className="mt-2 text-[11px] text-gray-500">{summary.benched} benched · {summary.absent} absent</p>
           </div>
           {!staff && (
             <div className={`col-span-2 flex flex-col items-center justify-center rounded-2xl border p-4 text-center lg:col-span-1 ${band?.bg || 'border-gray-700 bg-gray-900/40'}`}>
-              <h2 className="mb-1 text-[11px] font-black uppercase tracking-widest text-gray-300">Overall evaluation</h2>
+              <h2 className="mb-1 text-[11px] font-black uppercase tracking-widest text-gray-300"><T k="player.overall" /></h2>
               {band && summary.overallEvaluation != null ? (
                 <>
                   <p className={`text-4xl font-black ${band.color}`}>{summary.overallEvaluation.toFixed(1)}<span className="text-lg text-white/50"> / 5</span></p>
                   <p className={`mt-1 text-xs font-black uppercase ${band.color}`}>{band.label}</p>
                   <p className="mt-1 text-[10px] text-gray-400">Coach {(summary.coachAvg ?? 0).toFixed(1)} ({Math.round(COACH_RATING_WEIGHT * 100)}%) · Attendance ({Math.round(ATTENDANCE_WEIGHT * 100)}%)</p>
                 </>
-              ) : <p className="text-sm font-bold text-gray-300">Not rated yet</p>}
+              ) : <p className="text-sm font-bold text-gray-300"><T k="player.notRated" /></p>}
             </div>
           )}
           {!staff && (
@@ -169,7 +171,7 @@ export default async function PlayerProfilePage({ params }: Params) {
 
         {achievements.length > 0 && (
           <section className="mt-8 rounded-2xl border border-yellow-900/40 bg-[#171317]/90 p-5 sm:p-6">
-            <h2 className="text-lg font-black uppercase text-yellow-300">🏆 Player achievements</h2>
+            <h2 className="text-lg font-black uppercase text-yellow-300">🏆 <T k="player.achievements" /></h2>
             <ul className="mt-3 space-y-2 text-sm text-gray-200">
               {achievements.map((a, i) => <li key={i} className="flex gap-2"><span aria-hidden="true" className="text-yellow-500">◆</span>{a}</li>)}
             </ul>
@@ -178,13 +180,13 @@ export default async function PlayerProfilePage({ params }: Params) {
 
         {!staff && (reports || []).length > 0 && (
           <section className="mt-8 rounded-2xl border border-accent/30 bg-[#131013]/90 p-5 sm:p-6">
-            <h2 className="text-lg font-black uppercase">Latest coach reports</h2>
+            <h2 className="text-lg font-black uppercase"><T k="player.reports" /></h2>
             <div className="mt-4 space-y-4">
               {(reports || []).map((report) => (
                 <article key={report.id} className="rounded-xl border border-gray-800 bg-[#101010] p-4">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-accent">Week of {formatWeek(report.week_start)}</h3>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-accent"><T k="player.weekOf" /> {formatWeek(report.week_start)}</h3>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-gray-200">{report.coach_comment}</p>
-                  {report.improvements && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-yellow-200/90"><span className="font-bold text-yellow-400">To improve: </span>{report.improvements}</p>}
+                  {report.improvements && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-yellow-200/90"><span className="font-bold text-yellow-400"><T k="player.toImprove" /> </span>{report.improvements}</p>}
                 </article>
               ))}
             </div>
@@ -192,9 +194,9 @@ export default async function PlayerProfilePage({ params }: Params) {
         )}
 
         <section className="mt-8">
-          <h2 className="mb-4 text-lg font-black uppercase tracking-wider">Recent matches</h2>
+          <h2 className="mb-4 text-lg font-black uppercase tracking-wider"><T k="player.recent" /></h2>
           {recent.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-gray-700 p-5 text-sm text-gray-400">No match records yet.</p>
+            <p className="rounded-xl border border-dashed border-gray-700 p-5 text-sm text-gray-400"><T k="player.noMatches" /></p>
           ) : (
             <ul className="flex flex-col gap-3">
               {recent.map((row) => {
@@ -211,10 +213,10 @@ export default async function PlayerProfilePage({ params }: Params) {
                       <p className="text-xs text-gray-400">{match ? formatDate(match.match_date) : ''}{match?.match_type ? ` · ${match.match_type}` : ''}{match ? ` · ${match.dag_score ?? 0}-${match.opponent_score ?? 0}` : ''}</p>
                     </div>
                     <div className="shrink-0 text-right">
-                      {row.status === 'absent' ? <span className="text-xs font-bold text-red-300">Absent</span>
-                        : row.status === 'bench' ? <span className="text-xs font-bold text-yellow-300">Benched</span>
+                      {row.status === 'absent' ? <span className="text-xs font-bold text-red-300"><T k="player.absent" /></span>
+                        : row.status === 'bench' ? <span className="text-xs font-bold text-yellow-300"><T k="player.benched" /></span>
                         : rating != null ? <><p className={`text-lg font-black ${evaluationBand(rating).color}`}>{rating.toFixed(2)}</p><p className="text-[10px] text-gray-500">{row.kills ?? 0}/{row.deaths ?? 0}/{row.assists ?? 0}</p></>
-                        : <span className="text-xs text-gray-500">Not rated</span>}
+                        : <span className="text-xs text-gray-500"><T k="player.unrated" /></span>}
                     </div>
                   </li>
                 );
@@ -225,8 +227,8 @@ export default async function PlayerProfilePage({ params }: Params) {
         </section>
 
         <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-          <Link href={teamHref('/evaluation', player.team)} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-accent bg-accent/15 text-sm font-black uppercase text-accent hover:bg-accent/25">Team evaluations</Link>
-          <Link href={teamHref('/roster', player.team)} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-gray-700 text-sm font-black uppercase text-gray-200 hover:border-accent">Back to roster</Link>
+          <Link href={teamHref('/evaluation', player.team)} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-accent bg-accent/15 text-sm font-black uppercase text-accent hover:bg-accent/25"><T k="player.teamEvals" /></Link>
+          <Link href={teamHref('/roster', player.team)} className="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-gray-700 text-sm font-black uppercase text-gray-200 hover:border-accent"><T k="player.backRoster" /></Link>
         </div>
       </div>
     </main>

@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/planner`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
   ];
   for (const team of TEAMS) {
-    for (const path of ['/team-performance', '/roster', '/achievement', '/evaluation']) {
+    for (const path of ['/team-performance', '/roster', '/achievement', '/evaluation', '/stats']) {
       pages.push({ url: base + teamHref(path, team), lastModified: now, changeFrequency: 'weekly', priority: 0.7 });
     }
   }

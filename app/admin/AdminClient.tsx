@@ -15,6 +15,7 @@ import UpcomingMatches from './tabs/UpcomingMatches';
 import AchievementsManager from './tabs/AchievementsManager';
 import MonthlyArchives from './tabs/MonthlyArchives';
 import { MATCH_TYPES } from './shared';
+import DraftEditor, { emptyDraft, draftHasContent, loadDraft, saveDraft, type Draft } from './DraftEditor';
 import { getTeamTheme, themeStyle } from '../../lib/teamTheme';
 import TeamSelector from '../../lib/TeamSelector';
 import { supabase } from '../../lib/supabase';
@@ -22,6 +23,7 @@ import { useActiveTeam } from '../../lib/useActiveTeam';
 import { notify, confirmDialog } from '../../lib/feedback';
 import { confirmLeaveUnsaved, hasUnsavedWork } from '../../lib/unsavedGuard';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ImageUploadField, MultiImageUploadField } from '../../lib/ImageUploadField';
 
 const MATCH_LOG_TYPES = [...MATCH_TYPES, ...ATTENDANCE_ONLY_TYPES];
 const TABS = ['Coach Dashboard', 'Guide', 'Roster', 'Match Log', 'Player Evaluation', 'Weekly Report', 'Upcoming', 'Achievements', 'Monthly Archives'] as const;
@@ -68,6 +70,7 @@ export default function AdminPage() {
   const [oppScore, setOppScore] = useState('0');
   const [matchReview, setMatchReview] = useState('');
   const [matchScreenshots, setMatchScreenshots] = useState(''); // one image URL per line
+  const [draft, setDraft] = useState<Draft>(emptyDraft());
   const [focusEvalMatchId, setFocusEvalMatchId] = useState<number | null>(null);
   const [evalOpenVersion, setEvalOpenVersion] = useState(0);
   const [reportFocus, setReportFocus] = useState<{ playerId: number; weekStart: string } | null>(null);
@@ -139,14 +142,22 @@ export default function AdminPage() {
         match_review: matchReview.trim() || null,
         result_screenshots: matchScreenshots.trim() || null,
       };
+      let savedId: number;
       if (editingMatchId != null) {
         const { data, error } = await supabase.from('matches')
           .update(matchPayload).eq('id', editingMatchId).select('id');
         if (error) throw error;
         if (!data?.length) throw new Error('Match not updated. Check authorization and RLS.');
+        savedId = editingMatchId;
       } else {
-        const { error } = await supabase.from('matches').insert(matchPayload).select('id').single();
+        const { data, error } = await supabase.from('matches').insert(matchPayload).select('id').single();
         if (error) throw error;
+        savedId = data.id;
+      }
+      // The draft is saved separately; a draft problem never undoes the saved match.
+      if (draftHasContent(draft) || editingMatchId != null) {
+        try { await saveDraft(savedId, draft); }
+        catch (draftErr) { notify('Match saved, but the draft was not: ' + (draftErr instanceof Error ? draftErr.message : 'unknown error'), 'error'); }
       }
       notify(editingMatchId ? 'Match Log updated. Existing player evaluations are preserved.' : 'Match registered! Now open Player Evaluation to rate the players in this match.', 'success');
       resetMatchForm();
@@ -160,6 +171,7 @@ export default function AdminPage() {
     setEditingMatchId(null);
     setMatchDate(''); setMatchType('Scrim'); setOpponentName(''); setOpponentLogo('');
     setDagScore('0'); setOppScore('0'); setMatchReview(''); setMatchScreenshots('');
+    setDraft(emptyDraft());
   }
 
   // Opened from Upcoming → "Enter result" after the user confirmed there.
@@ -173,6 +185,8 @@ export default function AdminPage() {
     setOppScore('');
     setMatchReview(m.match_review || '');
     setMatchScreenshots(m.result_screenshots || '');
+    setDraft(emptyDraft());
+    void loadDraft(m.id).then(setDraft);
     setActiveTab('Match Log');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -189,6 +203,8 @@ export default function AdminPage() {
     setOppScore(String(m.opponent_score ?? 0));
     setMatchReview(m.match_review || '');
     setMatchScreenshots(m.result_screenshots || '');
+    setDraft(emptyDraft());
+    void loadDraft(m.id).then(setDraft);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -342,9 +358,7 @@ export default function AdminPage() {
                     <label className="text-xs font-bold text-gray-400">Type<input type="text" value={matchType} readOnly className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-gray-300" /></label>
                     <label className="text-xs font-bold text-gray-400">Opponent<input type="text" value={opponentName} placeholder="Opponent team" onChange={(e) => setOpponentName(e.target.value)} className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" required /></label>
                   </div>
-                  <label className="text-xs font-bold text-gray-400">Opponent logo URL (optional)
-                    <input type="text" value={opponentLogo} onChange={(e) => setOpponentLogo(e.target.value)} placeholder="https://..." className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" />
-                  </label>
+                  <ImageUploadField label="Opponent logo (optional)" value={opponentLogo} onChange={setOpponentLogo} kind="logo" folder="opponents" />
                   <div className="grid grid-cols-2 gap-4">
                     <label className="text-xs font-bold text-gray-400">DAG score<input type="number" inputMode="numeric" min="0" step="1" value={dagScore} onChange={(e) => setDagScore(e.target.value)} className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" /></label>
                     <label className="text-xs font-bold text-gray-400">Opponent score<input type="number" inputMode="numeric" min="0" step="1" value={oppScore} onChange={(e) => setOppScore(e.target.value)} className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" /></label>
@@ -352,9 +366,8 @@ export default function AdminPage() {
                   <label className="text-sm font-bold text-gray-300">Full Match Review
                     <textarea rows={4} value={matchReview} onChange={(e) => setMatchReview(e.target.value)} placeholder="Team-level match analysis..." className="mt-2 w-full resize-y rounded-lg border border-gray-700 bg-[#121212] px-4 py-3 text-white outline-none focus:border-accent" />
                   </label>
-                  <label className="text-sm font-bold text-gray-300">Match Result Screenshots (one URL per line)
-                    <textarea rows={3} inputMode="url" value={matchScreenshots} onChange={(e) => setMatchScreenshots(e.target.value)} placeholder="https://example.com/result.jpg" className="mt-2 w-full resize-y rounded-lg border border-gray-700 bg-[#121212] px-4 py-3 text-xs text-white outline-none focus:border-accent" />
-                  </label>
+                  <DraftEditor value={draft} onChange={setDraft} roster={roster} />
+                  <MultiImageUploadField label="Match result screenshots" value={matchScreenshots} onChange={setMatchScreenshots} folder="screenshots" />
                   <button type="submit" disabled={submitting} className="rounded-xl bg-accent px-6 py-4 font-black uppercase text-white hover:brightness-110 disabled:opacity-50">
                     {submitting ? 'Saving...' : editingMatchId ? 'Update Match Log' : 'Register Completed Match'}
                   </button>
