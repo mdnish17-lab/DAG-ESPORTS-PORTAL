@@ -2,18 +2,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { cache } from 'react';
 import { createPublicClient } from '../../../lib/supabase-public';
 import { getTeamTheme, themeStyle } from '../../../lib/teamTheme';
 import { playerIdFromParam, playerPath, teamHref, SITE_NAME } from '../../../lib/site';
 import { weeklyReviewsFromMatches, formatWeek, WEEKLY_METRICS } from '../../../lib/weeklyKpi';
-import {
-  summarizePlayer, matchEvaluation, evaluationBand, isStaffRole,
-  COACH_RATING_WEIGHT, ATTENDANCE_WEIGHT, type PlayerStatRow,
-} from '../../../lib/playerSummary';
+import { matchEvaluation, evaluationBand, isStaffRole, COACH_RATING_WEIGHT, ATTENDANCE_WEIGHT } from '../../../lib/playerSummary';
+import { loadProfile, loadPlayerBundle } from '../../../lib/playerData';
 import type { ImprovementTarget } from '../../../lib/improvementTargets';
 import RemoteImage from '../../../lib/RemoteImage';
 import Ring from '../../../lib/Ring';
+import KpiRadar from '../../../lib/KpiRadar';
+import PlayerCard from '../../../lib/PlayerCard';
 import { T } from '../../../lib/i18n';
 import WeeklyPerformanceChart from '../../evaluation/WeeklyPerformanceChart';
 
@@ -21,21 +20,6 @@ import WeeklyPerformanceChart from '../../evaluation/WeeklyPerformanceChart';
 export const revalidate = 300;
 
 type Params = { params: Promise<{ id: string }> };
-type Profile = {
-  id: number; team: string; ign: string; role: string; main_hero: string | null;
-  image_url: string | null; achievements: string | null; full_name: string | null;
-};
-type MatchRow = {
-  id: number; match_date: string; opponent_name: string; match_type: string | null;
-  result: string | null; dag_score: number | null; opponent_score: number | null;
-};
-
-// Shared by generateMetadata and the page within one request.
-const loadProfile = cache(async (id: number): Promise<Profile | null> => {
-  const { data } = await createPublicClient().from('public_player_profiles')
-    .select('id,team,ign,role,main_hero,image_url,achievements,full_name').eq('id', id).maybeSingle();
-  return (data as Profile | null) ?? null;
-});
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const id = playerIdFromParam((await params).id);
@@ -45,13 +29,14 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const description = `${player.ign} plays ${player.role} for ${player.team} (DAG Esports).`
     + (player.main_hero ? ` Signature hero: ${player.main_hero}.` : '')
     + ' Attendance, coach evaluation, weekly KPI graph and recent matches.';
-  const image = player.image_url || getTeamTheme(player.team).logo;
+  // Link previews show the player card.
+  const image = `${playerPath(player.id, player.ign)}/card`;
   return {
     title,
     description,
     alternates: { canonical: playerPath(player.id, player.ign) },
     openGraph: { title, description, type: 'profile', images: [{ url: image, alt: `${player.ign}, ${player.team}` }] },
-    twitter: { card: 'summary', title, description, images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
 }
 
@@ -64,35 +49,24 @@ export default async function PlayerProfilePage({ params }: Params) {
   const raw = (await params).id;
   const id = playerIdFromParam(raw);
   if (!id) notFound();
-  const player = await loadProfile(id);
-  if (!player) notFound();
+  const bundle = await loadPlayerBundle(id);
+  if (!bundle) notFound();
+  const { player, matches, stats, summary, averages, teamAverages } = bundle;
   // Keep one address per player, e.g. /player/12-nishikudo, even after an IGN change.
   const canonical = playerPath(player.id, player.ign);
   if (`/player/${raw}` !== canonical) permanentRedirect(canonical);
 
   const supabase = createPublicClient();
-  const [{ data: matchRows }, { data: reports }, { data: targets }] = await Promise.all([
-    supabase.from('matches').select('id,match_date,opponent_name,match_type,result,dag_score,opponent_score')
-      .eq('team', player.team).eq('status', 'completed').order('match_date', { ascending: false }),
+  const [{ data: reports }, { data: targets }] = await Promise.all([
     supabase.from('weekly_player_reports').select('id,week_start,coach_comment,improvements')
       .eq('player_id', player.id).eq('team', player.team).order('week_start', { ascending: false }).limit(4),
     supabase.from('weekly_player_targets').select('id,player_id,team,week_start,metric_key,target_score,focus_note')
       .eq('player_id', player.id).eq('team', player.team).order('week_start', { ascending: false }).limit(100),
   ]);
-  const matches = (matchRows || []) as MatchRow[];
   const matchById = new Map(matches.map((m) => [m.id, m]));
   const ids = matches.map((m) => m.id);
 
-  let stats: PlayerStatRow[] = [];
-  if (ids.length > 0) {
-    const { data } = await supabase.from('public_match_player_stats')
-      .select('id,match_id,ign,status,kills,deaths,assists,mechanics_score,macro_score,communication_score,role_execution_score,discipline_score,hero_pool_score')
-      .eq('ign', player.ign).in('match_id', ids).order('id', { ascending: false });
-    stats = (data || []) as PlayerStatRow[];
-  }
-
   const staff = isStaffRole(player.role);
-  const summary = summarizePlayer(stats, ids.length);
   const band = summary.overallEvaluation == null ? null : evaluationBand(summary.overallEvaluation);
   const matchDates = Object.fromEntries(matches.map((m) => [m.id, m.match_date]));
   const weekly = weeklyReviewsFromMatches(stats, matchDates, player.id, player.team);
@@ -115,7 +89,7 @@ export default async function PlayerProfilePage({ params }: Params) {
 
         <header className="relative overflow-hidden rounded-3xl border border-accent/30 bg-accent-deep/80 p-5 shadow-[0_10px_50px_var(--accent-glow-soft)] sm:p-8">
           <Image src={theme.logo} alt="" width={220} height={220} aria-hidden="true"
-            className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 object-contain opacity-15 sm:h-56 sm:w-56" />
+            className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full object-cover opacity-20 mix-blend-lighten sm:h-56 sm:w-56" />
           <div className="relative flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
             <RemoteImage src={player.image_url} alt={player.ign} width={128} height={128} priority
               className="h-28 w-28 shrink-0 rounded-full border-4 border-accent object-cover object-top shadow-xl sm:h-32 sm:w-32"
@@ -162,6 +136,17 @@ export default async function PlayerProfilePage({ params }: Params) {
             </div>
           )}
         </section>
+
+        {!staff && (
+          <section aria-label="Player card and KPI radar" className="dag-reveal mt-8 grid grid-cols-1 items-center gap-6 rounded-3xl border border-white/10 bg-[#131013]/90 p-5 sm:p-8 md:grid-cols-2">
+            <PlayerCard player={player} summary={summary} averages={averages} />
+            <div>
+              <h2 className="mb-1 text-center text-lg font-black uppercase tracking-wider md:text-left">KPI profile</h2>
+              <p className="mb-3 text-center text-xs text-gray-500 md:text-left">Average coach rating in each category (1–5), compared with the team.</p>
+              <KpiRadar player={averages} team={teamAverages} label={player.ign} />
+            </div>
+          </section>
+        )}
 
         {!staff && (
           <WeeklyPerformanceChart playerName={player.ign} reviews={weekly}

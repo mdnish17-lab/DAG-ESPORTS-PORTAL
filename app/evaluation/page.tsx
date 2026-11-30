@@ -11,12 +11,13 @@ import WeeklyPerformanceChart from './WeeklyPerformanceChart';
 import { type ImprovementTarget } from '../../lib/improvementTargets';
 import { WEEKLY_METRICS, weeklyReviewsFromMatches, formatWeek, type WeeklyReview } from '../../lib/weeklyKpi';
 import {
-  summarizePlayer, matchEvaluation, evaluationBand, isStaffRole as isStaffRoleName,
+  summarizePlayer, matchEvaluation, evaluationBand, metricAverages, isStaffRole as isStaffRoleName,
   COACH_RATING_WEIGHT, ATTENDANCE_WEIGHT, type PlayerSummary,
 } from '../../lib/playerSummary';
 import { playerPath } from '../../lib/site';
 import { useT } from '../../lib/i18n';
 import Ring from '../../lib/Ring';
+import KpiRadar from '../../lib/KpiRadar';
 
 const CURRENT = '/evaluation';
 
@@ -295,6 +296,13 @@ export default function EvaluationPage() {
                       </div>
                     </div>
                   </div>
+
+                  {summary.assessed > 0 && (
+                    <div className="mt-6 rounded-2xl border border-gray-800 bg-[#121212]/70 p-4 sm:p-6">
+                      <h4 className="mb-1 text-center text-xs font-bold uppercase tracking-widest text-gray-400">KPI profile</h4>
+                      <KpiRadar player={metricAverages(playerMatches)} label={selectedPlayer.ign} size={320} />
+                    </div>
+                  )}
 
                   <WeeklyPerformanceChart
                     playerName={selectedPlayer.ign}

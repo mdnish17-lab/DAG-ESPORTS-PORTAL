@@ -8,9 +8,8 @@
    - the `monthly_archives` table (append-only: no edit or delete, enforced by RLS and a trigger)
    - a private `monthly-archives` storage bucket for screenshot copies
    - `retention_dry_run(team)`, which only reports what a 3-month clean-up would remove
-2. **Run `supabase/18_MEDIA_UPLOADS_AND_MATCH_DRAFTS.sql`** after 17. It adds the public `dag-media` bucket
-   (2 MB per file, images only; only management can upload), the `storage_usage()` function for the storage meter,
-   and the `match_drafts` table for picks and bans. Deletes nothing.
+2. **Run `supabase/18_MEDIA_UPLOADS.sql`** after 17. It adds the public `dag-media` bucket
+   (2 MB per file, images only; only management can upload) and the `storage_usage()` function for the storage meter. Deletes nothing.
 3. Optional: in Vercel, set `NEXT_PUBLIC_SITE_URL` to your custom domain (for example `https://dagesports.com`).
    Without it, link previews and the sitemap use Vercel's production domain.
 
@@ -53,15 +52,9 @@
 - **Player of the Month** on the home page: last month's highest Overall Evaluation across all teams (this month
   "so far" if last month has no qualifying player), plus the best player of each team. Minimum 2 fully rated matches;
   coaches/managers are excluded. Ties: more rated matches → attendance → KDA.
-- **Opponents & Drafts** (`/stats`): head-to-head record against every opponent, and hero stats from picks/bans
-  (our picks with win rate and who played them, heroes picked against us, our bans, bans against us), filterable by
-  period and match type. Coaches enter drafts in Match Log. Drafts are included in monthly archives.
-- **Bahasa Melayu**: EN / BM switch on the home page, team pages and player pages; the choice is remembered on the
-  device. Management stays in English. Text typed by the owner or coaches is shown as written.
-- Tests: 26 (`npm test`), now also covering Player of the Month and the opponent/hero statistics.
+- See NOTIFICATIONS_SETUP.md for the installable app, alerts, player cards and Discord.
 
 ## Not included
 - Screenshot copying depends on the image host allowing downloads from your site (CORS). Hosts that block it are listed in the archive's problems and the archive is marked *incomplete*.
-- The weekly KPI graph's labels and the planner are still English only.
 - Live screenshots are not removed after archiving; that would be part of the (still disabled) retention clean-up.
 - The archive stores data as JSON plus screenshots. The existing PDF / Excel monthly reports are still downloaded from the Coach Dashboard.

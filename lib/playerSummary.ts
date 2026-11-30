@@ -1,4 +1,4 @@
-import { hasSixRatings, weightedScore, type WeeklyMetricKey, type WeeklyScores } from './weeklyKpi';
+import { hasSixRatings, weightedScore, WEEKLY_METRICS, type WeeklyMetricKey, type WeeklyScores } from './weeklyKpi';
 
 // Weights for the public Overall Evaluation (must sum to 1).
 export const COACH_RATING_WEIGHT = 0.7;
@@ -80,3 +80,27 @@ export function evaluationBand(score: number): EvaluationBand {
 }
 
 export const isStaffRole = (role?: string | null) => ['coach', 'manager'].includes((role || '').toLowerCase());
+
+export type MetricAverages = Record<WeeklyMetricKey, number | null>;
+
+/** Average of each KPI category over fully rated, played matches (1–5, or null if none). */
+export function metricAverages(rows: PlayerStatRow[]): MetricAverages {
+  const rated = rows.filter((row): row is PlayerStatRow & WeeklyScores => isPlayedRow(row) && hasSixRatings(row));
+  const out = {} as MetricAverages;
+  for (const m of WEEKLY_METRICS) {
+    out[m.key] = rated.length ? rated.reduce((sum, r) => sum + Number(r[m.key]), 0) / rated.length : null;
+  }
+  return out;
+}
+
+/** Card tier from the overall evaluation (1–5). */
+export type CardTier = 'gold' | 'silver' | 'bronze' | 'unrated';
+export function cardTier(overall: number | null): CardTier {
+  if (overall == null) return 'unrated';
+  if (overall >= 4) return 'gold';
+  if (overall >= 3) return 'silver';
+  return 'bronze';
+}
+
+/** 1–5 rating shown as a 20–99 card number, like sports game cards. */
+export const cardNumber = (score: number | null) => (score == null ? null : Math.min(99, Math.round(score * 20)));

@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabase';
 import { notify, confirmDialog } from '../../../lib/feedback';
 import { MATCH_TYPES, formatTime, todayMalaysia } from '../shared';
 import { ImageUploadField } from '../../../lib/ImageUploadField';
+import { sendAlert } from '../../../lib/sendAlert';
 
 type Props = {
   activeTeam: string;
@@ -32,7 +33,7 @@ export default function UpcomingMatches({ activeTeam, matches, canMatches, canDe
     e.preventDefault();
     if (!canMatches) { notify('Only approved coaches and management can schedule matches.', 'error'); return; }
     setSubmitting(true);
-    const { error } = await supabase.from('matches').insert({
+    const { data: created, error } = await supabase.from('matches').insert({
       team: activeTeam,
       status: 'upcoming',
       match_type: upMatchType,
@@ -43,9 +44,10 @@ export default function UpcomingMatches({ activeTeam, matches, canMatches, canDe
       dag_score: 0,
       opponent_score: 0,
       result: 'PENDING',
-    });
+    }).select('id').single();
     setSubmitting(false);
     if (error) { notify('Failed to schedule match: ' + error.message, 'error'); return; }
+    if (created?.id) sendAlert({ type: 'scheduled', matchId: created.id });
     notify(`DAG vs ${upOpponent.trim()} scheduled.`, 'success');
     setUpDate(''); setUpTime(''); setUpOpponent(''); setUpLogo(''); setUpMatchType('Scrim');
     onChanged();

@@ -8,8 +8,10 @@ const MAX_BYTES = 2 * 1024 * 1024; // matches the bucket's 2 MB cap (SQL 18)
 export type ImageKind = 'photo' | 'screenshot' | 'logo';
 
 // Longest side in pixels. Screenshots stay large enough to read KDA numbers.
-const SETTINGS: Record<ImageKind, { max: number; square: boolean; quality: number }> = {
-  photo: { max: 512, square: true, quality: 0.82 },
+// Photos are saved as JPEG (not WebP) so they also work inside the generated
+// player-card images, whose renderer cannot read WebP.
+const SETTINGS: Record<ImageKind, { max: number; square: boolean; quality: number; jpeg?: boolean }> = {
+  photo: { max: 512, square: true, quality: 0.84, jpeg: true },
   logo: { max: 256, square: true, quality: 0.85 },
   screenshot: { max: 1600, square: false, quality: 0.78 },
 };
@@ -45,7 +47,7 @@ async function loadBitmap(file: File): Promise<ImageBitmap | HTMLImageElement> {
  */
 export async function compressImage(file: File, kind: ImageKind): Promise<Blob> {
   if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.');
-  const { max, square, quality } = SETTINGS[kind];
+  const { max, square, quality, jpeg } = SETTINGS[kind];
   const source = await loadBitmap(file);
   const srcW = 'naturalWidth' in source ? source.naturalWidth : source.width;
   const srcH = 'naturalHeight' in source ? source.naturalHeight : source.height;
@@ -72,7 +74,7 @@ export async function compressImage(file: File, kind: ImageKind): Promise<Blob> 
 
   let q = quality;
   for (let attempt = 0; attempt < 5; attempt++) {
-    let blob = await canvasToBlob(canvas, 'image/webp', q);
+    let blob = jpeg ? null : await canvasToBlob(canvas, 'image/webp', q);
     if (!blob || blob.type !== 'image/webp') blob = await canvasToBlob(canvas, 'image/jpeg', q);
     if (blob && blob.size <= MAX_BYTES) return blob;
     q -= 0.12;
@@ -97,7 +99,7 @@ export async function uploadImage(file: File, kind: ImageKind, folder: string): 
     upsert: false,
   });
   if (error) {
-    if (/bucket not found/i.test(error.message)) throw new Error('Photo uploads need one-time setup: run supabase/18_MEDIA_UPLOADS_AND_MATCH_DRAFTS.sql.');
+    if (/bucket not found/i.test(error.message)) throw new Error('Photo uploads need one-time setup: run supabase/18_MEDIA_UPLOADS.sql.');
     throw new Error(error.message);
   }
   const { data } = supabase.storage.from(MEDIA_BUCKET).getPublicUrl(path);

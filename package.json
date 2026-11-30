@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --import ./tests/register.mjs --test tests/*.test.ts"
+    "test": "node --import ./tests/register.mjs --test tests/*.test.ts",
+    "vapid-keys": "node --import ./tests/register.mjs scripts/generate-vapid-keys.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",

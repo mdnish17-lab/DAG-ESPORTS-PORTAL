@@ -62,3 +62,27 @@ test('coach and manager are staff, case-insensitive', () => {
   assert.equal(isStaffRole('Midlaner'), false);
   assert.equal(isStaffRole(null), false);
 });
+
+import { metricAverages, cardTier, cardNumber } from '../lib/playerSummary.ts';
+
+test('KPI averages per category use only fully rated played matches', () => {
+  const avg = metricAverages([
+    { match_id: 1, status: 'played', ...fives },
+    { match_id: 2, status: 'played', ...threes },
+    { match_id: 3, status: 'bench', ...fives },
+    { match_id: 4, status: 'played', ...fives, macro_score: null },
+  ]);
+  assert.equal(avg.macro_score, 4);
+  assert.equal(avg.hero_pool_score, 4);
+  assert.equal(metricAverages([]).mechanics_score, null);
+});
+
+test('card tier and card number', () => {
+  assert.equal(cardTier(null), 'unrated');
+  assert.equal(cardTier(4), 'gold');
+  assert.equal(cardTier(3.99), 'silver');
+  assert.equal(cardTier(2.9), 'bronze');
+  assert.equal(cardNumber(4.3), 86);
+  assert.equal(cardNumber(5), 99);
+  assert.equal(cardNumber(null), null);
+});

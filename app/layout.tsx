@@ -5,6 +5,7 @@ import "./globals.css";
 import SiteDecor from "../lib/SiteDecor";
 import FeedbackHost from "../lib/feedback";
 import NavProgress from "../lib/NavProgress";
+import PwaSetup from "../lib/PwaSetup";
 import { siteUrl, SITE_NAME, SITE_DESCRIPTION } from "../lib/site";
 
 const geistSans = Geist({
@@ -42,7 +43,8 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: ["/dag-logo.jpg"],
   },
-  icons: { icon: "/favicon.ico", apple: "/dag-logo.jpg" },
+  icons: { icon: "/favicon.ico", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "DAG Esports", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
 
@@ -64,6 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body className="min-h-full flex flex-col">
         <NavProgress />
+        <PwaSetup />
         {children}
         <SiteDecor />
         <FeedbackHost />
