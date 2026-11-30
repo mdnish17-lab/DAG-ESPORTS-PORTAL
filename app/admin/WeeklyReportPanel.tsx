@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { formatWeek, weekStartOf } from '../../lib/weeklyKpi';
 import WeeklyImprovementTargets from './WeeklyImprovementTargets';
+import { confirmDialog } from '../../lib/feedback';
 
 type PlayerSummary = { id: number; ign: string; role?: string };
 type Props = { activeTeam: string; roster: PlayerSummary[]; initialPlayerId?: number; initialWeekStart?: string };
@@ -95,7 +96,7 @@ export default function WeeklyReportPanel({ activeTeam, roster, initialPlayerId,
 
   async function deleteReport() {
     if (!currentReport || !isManager) return;
-    if (!confirm('Delete this weekly report? The public Evaluation page will no longer show it.')) return;
+    if (!(await confirmDialog({ title: 'Delete weekly report?', message: 'The public Evaluation page will no longer show it.', danger: true }))) return;
     setSaving(true);
     const { error: deleteError } = await supabase.from('weekly_player_reports').delete().eq('id', currentReport.id);
     setSaving(false);

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { formatWeek, WEEKLY_METRICS, weekStartOf, weeklyReviewsFromMatches, type WeeklyMetricKey, type WeeklyReview } from '../../lib/weeklyKpi';
 import { isValidTarget, nextWeekOf, progressForWeek, type ImprovementTarget } from '../../lib/improvementTargets';
+import { confirmDialog } from '../../lib/feedback';
 
 type Props = {
   activeTeam: string;
@@ -129,7 +130,7 @@ export default function WeeklyImprovementTargets({ activeTeam, playerId, playerI
   }
 
   async function remove() {
-    if (!canManage || !selected || !confirm('Delete this weekly improvement target?')) return;
+    if (!canManage || !selected || !(await confirmDialog({ title: 'Delete target?', message: 'Delete this weekly improvement target?', danger: true }))) return;
     setSaving(true); setError(''); setNotice('');
     const { error: deletionError } = await supabase.from('weekly_player_targets')
       .delete().eq('id', selected.id);

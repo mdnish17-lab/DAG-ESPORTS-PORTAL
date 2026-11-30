@@ -5,6 +5,8 @@ import { supabase } from '../../lib/supabase';
 import { WEEKLY_METRICS, hasSixRatings, weightedScore, type WeeklyMetricKey } from '../../lib/weeklyKpi';
 import { getAssessmentProgressState, isStaffMember } from '../../lib/matchEvaluationProgress';
 import MobileKpiRating from './MobileKpiRating';
+import { confirmDialog } from '../../lib/feedback';
+import { setUnsavedWork } from '../../lib/unsavedGuard';
 
 type Attendance = '' | 'played' | 'bench' | 'absent';
 type ScoreField = WeeklyMetricKey;
@@ -113,9 +115,15 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
     if (matchId !== null) void Promise.resolve().then(() => loadAssessments(matchId));
   }, [matchId, loadAssessments]);
 
-  function selectMatch(id: number) {
+  async function selectMatch(id: number) {
     if (saving || id === matchId) return;
-    if (hasUnsaved && !window.confirm('You have unsaved player ratings for this match. Switch matches and discard them?')) return;
+    if (hasUnsaved && !(await confirmDialog({
+      title: 'Unsaved ratings',
+      message: 'You have unsaved player ratings for this match. Switch matches and discard them?',
+      confirmLabel: 'Discard and switch',
+      cancelLabel: 'Keep editing',
+      danger: true,
+    }))) return;
     setMatchId(id);
     setPlayerId(null);
     setAssessments({});
@@ -205,7 +213,12 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
 
   async function removeAssessment() {
     if (!selectedPlayer || !assessment?.id || saving) return;
-    if (!confirm(`Remove ${selectedPlayer.ign}'s participation record for this match?`)) return;
+    if (!(await confirmDialog({
+      title: 'Remove participation record?',
+      message: `${selectedPlayer.ign}'s attendance and ratings for this match will be deleted.`,
+      confirmLabel: 'Remove',
+      danger: true,
+    }))) return;
     setSaving(true);
     const { error: deleteError } = await supabase.from('match_player_stats').delete().eq('id', assessment.id);
     setSaving(false);
@@ -216,7 +229,14 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
   }
 
   // Native navigation guards protect against accidental browser refresh or tab close.
-  // Switching matches also asks for confirmation when unsaved edits exist.
+  // Switching matches, admin tabs or teams also asks for confirmation when unsaved edits exist.
+  useEffect(() => {
+    setUnsavedWork('player-evaluation', hasUnsaved
+      ? `Player Evaluation: ${dirtyPlayers.length} player rating draft${dirtyPlayers.length === 1 ? '' : 's'} not saved.`
+      : null);
+  }, [hasUnsaved, dirtyPlayers.length]);
+  useEffect(() => () => setUnsavedWork('player-evaluation', null), []);
+
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (!hasUnsaved) return;
@@ -229,7 +249,7 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
 
   return (
     <div className="animate-fadeIn space-y-4 pb-24 sm:space-y-7 sm:pb-2">
-      <div className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-6 md:p-8">
+      <div className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-5 md:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.24em] text-accent">Coach workspace · {activeTeam}</p>
         <h2 className="mt-2 text-2xl md:text-3xl font-black uppercase">Player Evaluation</h2>
         <p className="mt-2 max-w-3xl text-sm text-gray-300">Choose a completed match and player, then rate the six 1–5 KPIs. Large tap controls, progress indicators and Save &amp; Next make evaluations easier on your phone. Only saved match evaluations contribute to the weekly graph.</p>
@@ -240,7 +260,7 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
         <div className="rounded-2xl border border-gray-800 bg-[#1a1a1a]/90 p-4 xl:hidden">
           <label htmlFor="mobile-evaluation-match" className="block text-xs font-black uppercase tracking-wide text-accent">1. Select completed match</label>
           <select id="mobile-evaluation-match" value={matchId ?? ''} disabled={saving}
-            onChange={(e) => { if (e.target.value) selectMatch(Number(e.target.value)); }}
+            onChange={(e) => { if (e.target.value) void selectMatch(Number(e.target.value)); }}
             className={inputClass + ' mt-2 min-h-12 text-base'}>
             <option value="">Choose a completed match</option>
             {matches.map((m) => <option key={m.id} value={m.id}>{m.match_date} · DAG vs {m.opponent_name}</option>)}
@@ -253,7 +273,7 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
           <div className="flex max-h-[580px] flex-col gap-2 overflow-y-auto pr-1">
             {matches.length === 0 && <p className="rounded-lg border border-dashed border-gray-700 p-4 text-sm text-gray-400">No completed matches yet. Register a completed match in Match Log first.</p>}
             {matches.map((match) => (
-              <button type="button" key={match.id} onClick={() => selectMatch(match.id)}
+              <button type="button" key={match.id} onClick={() => { void selectMatch(match.id); }}
                 className={`w-full rounded-xl border p-4 text-left transition-colors ${matchId === match.id ? 'border-accent bg-accent/10' : 'border-gray-800 bg-[#111] hover:border-gray-500'}`}>
                 <span className="text-xs text-gray-400">{match.match_date} · {match.match_type || 'Scrim'}</span>
                 <span className="mt-1 block font-bold">DAG vs {match.opponent_name}</span>

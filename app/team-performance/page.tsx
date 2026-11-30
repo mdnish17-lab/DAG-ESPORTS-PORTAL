@@ -1,19 +1,21 @@
 "use client";
 
-import Image from 'next/image';
-import Link from 'next/link';
-import TeamNavigation from '../../lib/TeamNavigation';
-import { getTeamTheme, themeStyle, TEAMS, DEFAULT_TEAM } from '../../lib/teamTheme';
-import TeamSelector from '../../lib/TeamSelector';
-import { supabase } from '../../lib/supabase';
 import { useEffect, useState } from 'react';
+import TeamPageShell from '../../lib/TeamPageShell';
+import RemoteImage from '../../lib/RemoteImage';
+import { supabase } from '../../lib/supabase';
+import { useActiveTeam } from '../../lib/useActiveTeam';
+import { ListSkeleton, LoadError } from '../../lib/PageStates';
 
 const CURRENT = '/team-performance';
 
+// Match dates are calendar dates (YYYY-MM-DD); read them at noon UTC so no
+// visitor time zone can shift them to the previous or next day.
+const asDate = (dateString: string) => new Date(dateString + 'T12:00:00Z');
 const formatDate = (dateString: string) => {
   if (!dateString) return '';
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = asDate(dateString);
+  return isNaN(date.getTime()) ? dateString : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 };
 
 // "18:30:00" -> "6:30 PM"
@@ -24,15 +26,11 @@ const formatTime = (t: string) => {
   return `${hour % 12 || 12}:${m} ${hour >= 12 ? 'PM' : 'AM'}`;
 };
 
-export default function Home() {
-  const [activeTeam, setActiveTeamState] = useState<string>(DEFAULT_TEAM);
-  const [teamReady, setTeamReady] = useState(false);
-  useEffect(() => {
-    const saved = localStorage.getItem('dag-active-team');
-    if (saved && TEAMS.includes(saved)) setActiveTeamState(saved);
-    setTeamReady(true);
-  }, []);
-  const setActiveTeam = (team: string) => { setActiveTeamState(team); localStorage.setItem('dag-active-team', team); };
+export default function TeamPerformancePage() {
+  const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [playerCount, setPlayerCount] = useState(0);
   const [matches, setMatches] = useState<any[]>([]);
@@ -43,21 +41,28 @@ export default function Home() {
     if (!teamReady) return;
     let cancelled = false;
     async function fetchDashboardData() {
-      const { data: pData, error: pErr } = await supabase.from('public_player_profiles').select('id').eq('team', activeTeam);
-      if (pErr) console.error('Players error:', pErr);
-      const { data: matchData, error: mErr } = await supabase
-        .from('matches')
-        .select('*')
-        .eq('team', activeTeam)
-        .order('match_date', { ascending: false });
-      if (mErr) console.error('Matches error:', mErr);
+      setLoading(true);
+      setLoadError('');
+      // Both requests run in parallel; the player count needs no rows, only the total.
+      const [players, matchRes] = await Promise.all([
+        supabase.from('public_player_profiles').select('id', { count: 'exact', head: true })
+          .eq('team', activeTeam),
+        supabase.from('matches')
+          .select('id,match_date,match_time,match_type,status,result,opponent_name,dag_score,opponent_score,match_review,result_screenshots')
+          .eq('team', activeTeam).order('match_date', { ascending: false }),
+      ]);
       if (cancelled) return;
-      setPlayerCount(pData ? pData.length : 0);
-      setMatches(matchData || []);
+      const error = players.error || matchRes.error;
+      if (error) setLoadError(error.message);
+      setPlayerCount(players.count ?? 0);
+      setMatches(matchRes.data || []);
+      setExpandedReview(null);
+      setExpandedScreenshots(null);
+      setLoading(false);
     }
-    fetchDashboardData();
+    void fetchDashboardData();
     return () => { cancelled = true; };
-  }, [activeTeam, teamReady]);
+  }, [activeTeam, teamReady, reloadKey]);
 
   const completedMatches = matches.filter((m) => m.status === 'completed');
   const upcomingMatches = matches.filter((m) => m.status === 'upcoming' || m.status === 'awaiting_result');
@@ -74,47 +79,27 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#0a0508] text-white flex flex-col items-center pt-10 md:pt-16 p-6 md:p-10 pb-20 relative overflow-hidden" style={themeStyle(activeTeam)}>
-      <div className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#121212]/90 via-[#121212]/80 to-[#121212] z-10"></div>
-        <img key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="DAG Wallpaper" className="w-[150vw] md:w-[70vw] opacity-15 blur-[2px] grayscale-[30%] mix-blend-lighten z-0 object-contain" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-5xl flex flex-col items-center">
-        {/* Team switch */}
-        <div className="mb-6 flex w-full justify-center"><TeamSelector value={activeTeam} onChange={setActiveTeam} /></div>
-
-        {/* Header */}
-        <div className="relative bg-accent-deep/80 backdrop-blur-md p-8 md:p-10 rounded-2xl border border-accent/30 shadow-[0_10px_50px_var(--accent-glow-soft)] w-full flex flex-col md:flex-row justify-between items-center gap-8 mb-8 overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-accent/20 blur-3xl pointer-events-none"></div>
-          <div className="relative">
-            <p className="text-xs tracking-[0.4em] text-gray-400 uppercase mb-2">De Ant Gaming</p>
-            <h1 className="text-4xl md:text-6xl font-black uppercase leading-tight bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-transparent drop-shadow-lg">{activeTeam}</h1>
-            <p className="text-gray-300 font-semibold tracking-widest uppercase text-sm mt-2">Team Performance</p>
-
-          </div>
-          <Image key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="DAG Logo" width={190} height={190} className="object-contain drop-shadow-2xl relative animate-fadeIn" />
-        </div>
-
-        <TeamNavigation current={CURRENT} />
-
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Team Performance" current={CURRENT}>
+      {loading ? <ListSkeleton rows={4} label="Loading team performance" />
+        : loadError ? <LoadError what="team performance" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+        : <>
         {/* Stats */}
-        <div className="w-full grid grid-cols-2 md:grid-cols-5 gap-4">
-          <div className="bg-[#1e1e1e]/80 backdrop-blur p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
+        <div className="w-full grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+          <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
             <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">Active Roster</h3>
-            <p className="text-4xl font-black">{playerCount}</p>
+            <p className="text-3xl sm:text-4xl font-black">{playerCount}</p>
           </div>
-          <div className="bg-[#1e1e1e]/80 backdrop-blur p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
+          <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 text-center shadow-lg hover:border-gray-600 transition-colors">
             <h3 className="text-gray-400 text-[10px] font-bold mb-1 uppercase tracking-widest">Matches Played</h3>
-            <p className="text-4xl font-black">{matchesPlayed}</p>
+            <p className="text-3xl sm:text-4xl font-black">{matchesPlayed}</p>
           </div>
-          <div className="bg-[#1e1e1e]/80 backdrop-blur p-6 rounded-xl border border-green-900/50 text-center shadow-lg hover:border-green-600/60 transition-colors">
+          <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-green-900/50 text-center shadow-lg hover:border-green-600/60 transition-colors">
             <h3 className="text-green-500 text-[10px] font-bold mb-1 uppercase tracking-widest">Total Wins</h3>
-            <p className="text-4xl font-black text-green-400">{totalWins}</p>
+            <p className="text-3xl sm:text-4xl font-black text-green-400">{totalWins}</p>
           </div>
-          <div className="bg-[#1e1e1e]/80 backdrop-blur p-6 rounded-xl border border-red-900/50 text-center shadow-lg hover:border-red-600/60 transition-colors">
+          <div className="bg-[#1e1e1e]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-red-900/50 text-center shadow-lg hover:border-red-600/60 transition-colors">
             <h3 className="text-red-500 text-[10px] font-bold mb-1 uppercase tracking-widest">Total Losses</h3>
-            <p className="text-4xl font-black text-red-500">{totalLosses}</p>
+            <p className="text-3xl sm:text-4xl font-black text-red-500">{totalLosses}</p>
           </div>
           <div className="col-span-2 md:col-span-1 bg-[#1a0a10]/90 backdrop-blur p-4 rounded-xl border-2 border-accent text-center shadow-[0_0_25px_var(--accent-glow-soft)] flex flex-col items-center justify-center">
             <h3 className="text-accent text-[10px] font-bold mb-2 uppercase tracking-widest">Win Rate</h3>
@@ -143,7 +128,7 @@ export default function Home() {
           </div>
         )}
 
-        <div className="w-full mt-14 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="w-full mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Upcoming */}
           <div className="lg:col-span-1">
             <h2 className="text-xl font-bold mb-6 tracking-widest text-gray-200 border-b border-gray-800/50 pb-3 uppercase">Scheduled / Awaiting Result</h2>
@@ -154,8 +139,8 @@ export default function Home() {
                 upcomingMatches.map((match) => (
                   <div key={match.id} className="bg-[#1a1a1a]/80 backdrop-blur border border-gray-800 p-5 rounded-xl flex gap-4 items-center shadow-lg hover:border-accent/60 hover:-translate-y-0.5 transition-all">
                     <div className="flex flex-col items-center justify-center bg-[#121212] w-16 h-16 rounded-lg border border-accent/40 flex-shrink-0">
-                      <span className="text-[10px] text-accent font-bold uppercase">{new Date(match.match_date).toLocaleString('default', { month: 'short' })}</span>
-                      <span className="text-2xl font-black leading-none">{new Date(match.match_date).getDate()}</span>
+                      <span className="text-[10px] text-accent font-bold uppercase">{asDate(match.match_date).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' })}</span>
+                      <span className="text-2xl font-black leading-none">{asDate(match.match_date).getUTCDate()}</span>
                     </div>
                     <div className="min-w-0">
                       <p className="text-[10px] text-gray-400 font-bold tracking-widest uppercase mb-0.5">
@@ -193,10 +178,10 @@ export default function Home() {
                             <span className="text-gray-400 text-[10px] font-bold tracking-widest uppercase">{formatDate(match.match_date)}</span>
                             <span className="bg-gray-800 text-gray-300 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">{match.match_type || 'Scrim'}</span>
                           </div>
-                          <h3 className="font-black text-xl uppercase drop-shadow truncate">DAG VS {match.opponent_name}</h3>
+                          <h3 className="font-black text-base sm:text-xl uppercase drop-shadow break-words">DAG VS {match.opponent_name}</h3>
                         </div>
                         <div className="flex flex-col items-end">
-                          <div className="flex items-center gap-3 text-3xl font-black drop-shadow-md">
+                          <div className="flex items-center gap-2 sm:gap-3 text-2xl sm:text-3xl font-black drop-shadow-md">
                             <span className={match.result === 'WIN' ? 'text-green-400' : 'text-white'}>{match.dag_score}</span>
                             <span className="text-gray-600 text-xl">-</span>
                             <span className={match.result === 'LOSS' ? 'text-red-400' : 'text-white'}>{match.opponent_score}</span>
@@ -209,7 +194,7 @@ export default function Home() {
                       {match.match_review && (
                         <div className="mt-4 border-t border-gray-800/50 pt-4">
                           <button onClick={() => setExpandedReview(expandedReview === match.id ? null : match.id)}
-                            className="text-accent text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:text-white transition-colors">
+                            className="min-h-11 text-accent text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:text-white transition-colors">
                             {expandedReview === match.id ? 'Hide Coach Review ▲' : 'Read Coach Review ▼'}
                           </button>
                           {expandedReview === match.id && (
@@ -223,7 +208,7 @@ export default function Home() {
                       {screenshots.length > 0 && (
                         <div className="mt-3 border-t border-gray-800/50 pt-3">
                           <button onClick={() => setExpandedScreenshots(expandedScreenshots === match.id ? null : match.id)}
-                            className="text-blue-400 text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:text-blue-300 transition-colors">
+                            className="min-h-11 text-blue-400 text-xs font-bold uppercase tracking-widest flex items-center gap-2 hover:text-blue-300 transition-colors">
                             {expandedScreenshots === match.id ? `Hide Screenshots (${screenshots.length}) ▲` : `View Match Screenshots (${screenshots.length}) ▼`}
                           </button>
                           {expandedScreenshots === match.id && (
@@ -231,7 +216,9 @@ export default function Home() {
                               {screenshots.map((url: string, i: number) => (
                                 <a key={i} href={url} target="_blank" rel="noopener noreferrer"
                                   className="block overflow-hidden rounded-lg border border-gray-700 hover:border-accent transition-colors">
-                                  <img src={url} alt={`Match result screenshot ${i + 1}`} className="w-full h-auto object-cover hover:scale-105 transition-transform duration-300" />
+                                  <RemoteImage src={url} alt={`Match result screenshot ${i + 1}`} width={640} height={360}
+                                    className="w-full h-auto object-cover hover:scale-105 transition-transform duration-300"
+                                    fallback={<span className="block p-4 text-xs text-gray-500">Screenshot unavailable — open link</span>} />
                                 </a>
                               ))}
                             </div>
@@ -245,7 +232,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </div>
-    </main>
+      </>}
+    </TeamPageShell>
   );
 }

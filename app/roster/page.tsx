@@ -1,32 +1,28 @@
 "use client";
 
-import Image from 'next/image';
 import Link from 'next/link';
-import TeamNavigation from '../../lib/TeamNavigation';
-import { getTeamTheme, themeStyle, TEAMS, DEFAULT_TEAM } from '../../lib/teamTheme';
-import TeamSelector from '../../lib/TeamSelector';
-import { supabase } from '../../lib/supabase';
 import { useEffect, useState } from 'react';
+import TeamPageShell from '../../lib/TeamPageShell';
+import RemoteImage from '../../lib/RemoteImage';
+import { supabase } from '../../lib/supabase';
+import { useActiveTeam } from '../../lib/useActiveTeam';
+import { isStaffRole } from '../../lib/playerSummary';
+import { playerPath } from '../../lib/site';
+import { CardGridSkeleton, LoadError } from '../../lib/PageStates';
 
 const CURRENT = '/roster';
 
-const isStaff = (role: string) => {
-  const r = (role || '').toLowerCase();
-  return r === 'coach' || r === 'manager';
+type RosterMember = {
+  id: number; team: string; ign: string; role: string; image_url: string | null;
+  achievements: string | null; full_name: string | null; stay: string | null; age: number | null;
 };
 
 export default function RosterPage() {
-  const [activeTeam, setActiveTeamState] = useState<string>(DEFAULT_TEAM);
-  const [teamReady, setTeamReady] = useState(false);
-  useEffect(() => {
-    const saved = localStorage.getItem('dag-active-team');
-    if (saved && TEAMS.includes(saved)) setActiveTeamState(saved);
-    setTeamReady(true);
-  }, []);
-  const setActiveTeam = (team: string) => { setActiveTeamState(team); localStorage.setItem('dag-active-team', team); };
-
-  const [roster, setRoster] = useState<any[]>([]);
+  const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
+  const [roster, setRoster] = useState<RosterMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -34,118 +30,106 @@ export default function RosterPage() {
     let cancelled = false;
     async function fetchRoster() {
       setLoading(true);
-      const { data, error } = await supabase.from('public_player_profiles').select('id,team,ign,role,image_url,achievements,full_name,stay,age').eq('team', activeTeam).order('id');
-      if (error) console.error('Roster error:', error);
+      setLoadError('');
+      const { data, error } = await supabase.from('public_player_profiles')
+        .select('id,team,ign,role,image_url,achievements,full_name,stay,age').eq('team', activeTeam).order('id');
       if (cancelled) return;
-      setRoster(data || []);
+      if (error) setLoadError(error.message);
+      setRoster((data || []) as RosterMember[]);
       setExpandedId(null);
       setLoading(false);
     }
-    fetchRoster();
+    void fetchRoster();
     return () => { cancelled = true; };
-  }, [activeTeam, teamReady]);
+  }, [activeTeam, teamReady, reloadKey]);
 
-  const toggleExpand = (id: number) => setExpandedId((prev) => (prev === id ? null : id));
+  const players = roster.filter((p) => !isStaffRole(p.role));
+  const staff = roster.filter((p) => isStaffRole(p.role));
 
-  const players = roster.filter((p) => !isStaff(p.role));
-  const staff = roster.filter((p) => isStaff(p.role));
-
-  const renderCard = (player: any) => {
+  const renderCard = (player: RosterMember) => {
     const expanded = expandedId === player.id;
-    const isStaffCard = isStaff(player.role);
+    const isStaffCard = isStaffRole(player.role);
+    const initial = (
+      <div className={`mb-3 flex h-20 w-20 items-center justify-center rounded-full border-2 sm:mb-4 sm:h-24 sm:w-24 ${isStaffCard ? 'border-yellow-500 bg-yellow-900/30' : 'border-accent bg-accent-deep'}`}>
+        <span className="text-3xl font-bold text-white">{player.ign ? player.ign.charAt(0).toUpperCase() : '?'}</span>
+      </div>
+    );
     return (
-      <div key={player.id} onClick={() => toggleExpand(player.id)}
-        className={`bg-[#1e1e1e]/90 backdrop-blur p-5 rounded-xl border transition-all cursor-pointer group hover:-translate-y-1 ${
+      <article key={player.id}
+        className={`rounded-xl border bg-[#1e1e1e]/90 backdrop-blur transition-all ${expanded ? 'col-span-2 md:col-span-1' : ''} ${
           expanded
-            ? isStaffCard ? 'border-yellow-500 ring-2 ring-yellow-500/30 shadow-[0_0_25px_rgba(234,179,8,0.2)]' : 'border-accent ring-2 ring-accent/30 shadow-[0_0_25px_var(--accent-glow-soft)]'
+            ? isStaffCard ? 'border-yellow-500 shadow-[0_0_25px_rgba(234,179,8,0.2)] ring-2 ring-yellow-500/30' : 'border-accent shadow-[0_0_25px_var(--accent-glow-soft)] ring-2 ring-accent/30'
             : isStaffCard ? 'border-yellow-900/60 hover:border-yellow-600' : 'border-gray-800 hover:border-accent'}`}>
-        <div className="flex flex-col items-center text-center">
-          {player.image_url ? (
-            <img src={player.image_url} alt={player.ign}
-              className={`w-24 h-24 rounded-full object-cover object-top mb-4 border-2 group-hover:scale-105 transition-transform ${isStaffCard ? 'border-yellow-500' : 'border-accent'}`} />
-          ) : (
-            <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-4 border-2 ${isStaffCard ? 'bg-yellow-900/30 border-yellow-500' : 'bg-accent-deep border-accent'}`}>
-              <span className="font-bold text-3xl text-white">{player.ign ? player.ign.charAt(0).toUpperCase() : '?'}</span>
-            </div>
-          )}
-          <h3 className="text-xl font-bold text-white mb-1 group-hover:text-accent transition-colors">{player.ign}</h3>
-          <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-2 border ${
-            isStaffCard ? 'text-yellow-400 bg-yellow-600/20 border-yellow-600/50' : 'text-accent bg-accent/10 border-accent/40'}`}>
+        <button type="button" onClick={() => setExpandedId((prev) => (prev === player.id ? null : player.id))}
+          aria-expanded={expanded} aria-controls={`player-details-${player.id}`}
+          className="group flex w-full flex-col items-center p-4 text-center sm:p-5">
+          <RemoteImage src={player.image_url} alt={player.ign} width={96} height={96}
+            className={`mb-3 h-20 w-20 rounded-full border-2 object-cover object-top transition-transform group-hover:scale-105 sm:mb-4 sm:h-24 sm:w-24 ${isStaffCard ? 'border-yellow-500' : 'border-accent'}`}
+            fallback={initial} />
+          <h3 className="mb-1 break-all text-lg font-bold text-white transition-colors group-hover:text-accent sm:text-xl">{player.ign}</h3>
+          <span className={`mb-2 rounded-full border px-3 py-1 text-[10px] font-black uppercase tracking-widest ${
+            isStaffCard ? 'border-yellow-600/50 bg-yellow-600/20 text-yellow-400' : 'border-accent/40 bg-accent/10 text-accent'}`}>
             {isStaffCard ? '★ ' : ''}{player.role}
           </span>
           <span className={`text-[10px] font-bold uppercase tracking-wider ${expanded ? (isStaffCard ? 'text-yellow-400' : 'text-accent') : 'text-gray-500'}`}>
             {expanded ? '▲ Hide details' : '▼ Show details'}
           </span>
-        </div>
+        </button>
 
         {expanded && (
-          <div className="mt-4 pt-4 border-t border-gray-800 flex flex-col gap-2 text-sm animate-fadeIn">
+          <div id={`player-details-${player.id}`} className="mx-4 flex animate-fadeIn flex-col gap-2 border-t border-gray-800 pb-5 pt-4 text-sm sm:mx-5">
             <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">Full Name</span><span className="text-right text-white">{player.full_name || '—'}</span></div>
             <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">Age</span><span className="text-right text-white">{player.age != null ? `${player.age} years old` : '—'}</span></div>
             <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">Location</span><span className="text-right text-white">{player.stay || '—'}</span></div>
             <div className="mt-2">
-              <span className="text-gray-400 font-semibold text-xs uppercase tracking-wider">Achievements</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Achievements</span>
               {player.achievements ? (
-                <ul className="mt-1 list-disc list-inside text-gray-200 text-xs space-y-1">
-                  {player.achievements.split('\n').filter((a: string) => a.trim()).map((a: string, i: number) => (<li key={i}>{a.trim()}</li>))}
+                <ul className="mt-1 list-inside list-disc space-y-1 text-xs text-gray-200">
+                  {player.achievements.split('\n').filter((a) => a.trim()).map((a, i) => (<li key={i}>{a.trim()}</li>))}
                 </ul>
               ) : (
-                <p className="text-gray-500 italic text-xs mt-1">No achievements listed.</p>
+                <p className="mt-1 text-xs italic text-gray-500">No achievements listed.</p>
               )}
             </div>
+            {!isStaffCard && (
+              <Link href={playerPath(player.id, player.ign)}
+                className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-accent/50 bg-accent/10 text-xs font-black uppercase tracking-widest text-accent hover:bg-accent/20">
+                View full profile →
+              </Link>
+            )}
           </div>
         )}
-      </div>
+      </article>
     );
   };
 
   return (
-    <main className="min-h-screen bg-[#0a0508] text-white flex flex-col items-center pt-10 md:pt-16 p-6 md:p-10 pb-20 relative overflow-hidden" style={themeStyle(activeTeam)}>
-      <div className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#121212]/90 via-[#121212]/80 to-[#121212] z-10"></div>
-        <img key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="DAG Wallpaper" className="w-[150vw] md:w-[70vw] opacity-15 blur-[2px] grayscale-[30%] mix-blend-lighten z-0 object-contain" />
-      </div>
-
-      <div className="relative z-10 w-full max-w-5xl flex flex-col items-center">
-        <div className="mb-6 flex w-full justify-center"><TeamSelector value={activeTeam} onChange={setActiveTeam} /></div>
-
-        <div className="relative bg-accent-deep/80 backdrop-blur-md p-8 md:p-10 rounded-2xl border border-accent/30 shadow-[0_10px_50px_var(--accent-glow-soft)] w-full flex flex-col md:flex-row justify-between items-center gap-8 mb-10 overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-accent/20 blur-3xl pointer-events-none"></div>
-          <div className="relative">
-            <p className="text-xs tracking-[0.4em] text-gray-400 uppercase mb-2">De Ant Gaming</p>
-            <h1 className="text-4xl md:text-6xl font-black uppercase leading-tight bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-transparent drop-shadow-lg">{activeTeam}</h1>
-            <p className="text-gray-300 font-semibold tracking-widest uppercase text-sm mt-2">Roster</p>
-
-          </div>
-          <Image key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="DAG Logo" width={190} height={190} className="object-contain drop-shadow-2xl relative animate-fadeIn" />
-        </div>
-
-        <TeamNavigation current={CURRENT} />
-
-        {loading ? (
-          <p className="text-gray-500 italic py-16 animate-pulse">Loading roster...</p>
-        ) : (
-          <>
-            <div className="w-full mt-4">
-              <h2 className="text-2xl font-bold mb-1 tracking-widest text-gray-200 uppercase">Active Players ({players.length})</h2>
-              <p className="text-xs text-gray-500 mb-5 border-b border-gray-800 pb-3">Click a card to view full name, age, general location and player achievements. Sensitive account information remains private.</p>
-              {players.length === 0 ? (
-                <p className="text-gray-500 italic py-10 text-center">No players for {activeTeam} yet.</p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{players.map(renderCard)}</div>
-              )}
-            </div>
-
-            {staff.length > 0 && (
-              <div className="w-full mt-12">
-                <h2 className="text-2xl font-bold mb-1 tracking-widest text-yellow-400 uppercase">★ Coaching & Management ({staff.length})</h2>
-                <p className="text-xs text-gray-500 mb-5 border-b border-yellow-900/50 pb-3">Team staff. Their attendance is shown on the Evaluation page.</p>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">{staff.map(renderCard)}</div>
-              </div>
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Roster" current={CURRENT}>
+      {loading ? (
+        <CardGridSkeleton count={6} label="Loading roster" />
+      ) : loadError ? (
+        <LoadError what="the roster" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+      ) : (
+        <>
+          <section className="mt-2 w-full">
+            <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-gray-200 sm:text-2xl">Active Players ({players.length})</h2>
+            <p className="mb-5 border-b border-gray-800 pb-3 text-xs text-gray-500">Tap a card to view full name, age, general location and player achievements. Sensitive account information remains private.</p>
+            {players.length === 0 ? (
+              <p className="py-10 text-center italic text-gray-500">No players for {activeTeam} yet.</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{players.map(renderCard)}</div>
             )}
-          </>
-        )}
-      </div>
-    </main>
+          </section>
+
+          {staff.length > 0 && (
+            <section className="mt-12 w-full">
+              <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-yellow-400 sm:text-2xl">★ Coaching &amp; Management ({staff.length})</h2>
+              <p className="mb-5 border-b border-yellow-900/50 pb-3 text-xs text-gray-500">Team staff. Their attendance is shown on the Evaluation page.</p>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{staff.map(renderCard)}</div>
+            </section>
+          )}
+        </>
+      )}
+    </TeamPageShell>
   );
 }

@@ -1,56 +1,36 @@
 "use client";
 
-import Image from 'next/image';
 import Link from 'next/link';
-import TeamNavigation from '../../lib/TeamNavigation';
-import { getTeamTheme, themeStyle, TEAMS, DEFAULT_TEAM } from '../../lib/teamTheme';
-import TeamSelector from '../../lib/TeamSelector';
-import { supabase } from '../../lib/supabase';
 import { useEffect, useRef, useState } from 'react';
+import TeamPageShell from '../../lib/TeamPageShell';
+import RemoteImage from '../../lib/RemoteImage';
+import { supabase } from '../../lib/supabase';
+import { useActiveTeam } from '../../lib/useActiveTeam';
+import { CardGridSkeleton, LoadError } from '../../lib/PageStates';
 import WeeklyPerformanceChart from './WeeklyPerformanceChart';
 import { type ImprovementTarget } from '../../lib/improvementTargets';
-import { WEEKLY_METRICS, hasSixRatings, weightedScore, weeklyReviewsFromMatches, formatWeek, type WeeklyReview } from '../../lib/weeklyKpi';
+import { WEEKLY_METRICS, weeklyReviewsFromMatches, formatWeek, type WeeklyReview } from '../../lib/weeklyKpi';
+import {
+  summarizePlayer, matchEvaluation, evaluationBand, isStaffRole as isStaffRoleName,
+  COACH_RATING_WEIGHT, ATTENDANCE_WEIGHT, type PlayerSummary,
+} from '../../lib/playerSummary';
+import { playerPath } from '../../lib/site';
+import Ring from '../../lib/Ring';
 
 const CURRENT = '/evaluation';
 
-// ===== WEIGHTS for Overall Evaluation (must sum to 1) =====
-const COACH_RATING_WEIGHT = 0.7;
-const ATTENDANCE_WEIGHT = 0.3;
-
-const isStaffRole = (p: any) => ['coach', 'manager'].includes((p.role || '').toLowerCase());
-
-const rateColor = (rate: number) => (rate >= 80 ? '#4ade80' : rate >= 50 ? '#facc15' : '#f87171');
-
-function Ring({ value, size = 112, color }: { value: number; size?: number; color?: string }) {
-  const c = color || rateColor(value);
-  const inner = size - 24;
-  return (
-    <div
-      className="rounded-full flex items-center justify-center shadow-lg"
-      style={{ width: size, height: size, background: `conic-gradient(${c} ${Math.min(value, 100) * 3.6}deg, rgba(255,255,255,0.08) 0deg)` }}
-    >
-      <div className="rounded-full bg-[#121212] flex items-center justify-center" style={{ width: inner, height: inner }}>
-        <span className="font-black text-2xl" style={{ color: c }}>{value}%</span>
-      </div>
-    </div>
-  );
-}
+const isStaffRole = (p: any) => isStaffRoleName(p.role);
 
 export default function EvaluationPage() {
-  const [activeTeam, setActiveTeamState] = useState<string>(DEFAULT_TEAM);
-  const [teamReady, setTeamReady] = useState(false);
-  useEffect(() => {
-    const saved = localStorage.getItem('dag-active-team');
-    if (saved && TEAMS.includes(saved)) setActiveTeamState(saved);
-    setTeamReady(true);
-  }, []);
-  const setActiveTeam = (team: string) => { setActiveTeamState(team); localStorage.setItem('dag-active-team', team); };
+  const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [roster, setRoster] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPlayer, setSelectedPlayer] = useState<any>(null);
   const [playerMatches, setPlayerMatches] = useState<any[]>([]);
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<PlayerSummary | null>(null);
   const [totalTeamMatches, setTotalTeamMatches] = useState(0);
   const [matchIds, setMatchIds] = useState<number[]>([]);
   const [matchDates, setMatchDates] = useState<Record<number, string>>({});
@@ -67,12 +47,15 @@ export default function EvaluationPage() {
 
     async function fetchAll() {
       setLoading(true);
-      const { data: rosterData, error: rErr } = await supabase.from('public_player_profiles').select('*').eq('team', activeTeam).order('id');
-      if (rErr) console.error('Roster error:', rErr);
-
-      const { data: matchRows, error: mErr } = await supabase
-        .from('matches').select('id,match_date').eq('team', activeTeam).eq('status', 'completed');
-      if (mErr) console.error('Matches error:', mErr);
+      setLoadError('');
+      const [{ data: rosterData, error: rErr }, { data: matchRows, error: mErr }] = await Promise.all([
+        supabase.from('public_player_profiles').select('*').eq('team', activeTeam).order('id'),
+        supabase.from('matches').select('id,match_date').eq('team', activeTeam).eq('status', 'completed'),
+      ]);
+      if (rErr || mErr) {
+        if (!cancelled) { setLoadError((rErr || mErr)!.message); setLoading(false); }
+        return;
+      }
       const ids = (matchRows || []).map((m: any) => m.id);
 
       // Management attendance (coach / manager) — one query for all staff
@@ -117,24 +100,22 @@ export default function EvaluationPage() {
     setSummary(null);
     fetchAll();
     return () => { cancelled = true; };
-  }, [activeTeam, teamReady]);
+  }, [activeTeam, teamReady, reloadKey]);
 
   // There is no separate weekly evaluation form. Match assessments are the
   // single source of truth and are averaged by their real match dates below.
 
-  const getEvaluationStatus = (score: number) => {
-    if (score >= 4.0)
-      return { label: 'Excellent', color: 'text-green-400', bg: 'bg-green-900/50 border-green-700', glow: 'from-green-500/30 via-green-900/10' };
-    if (score >= 2.5)
-      return { label: 'Average', color: 'text-yellow-400', bg: 'bg-yellow-900/50 border-yellow-700', glow: 'from-yellow-500/30 via-yellow-900/10' };
-    return { label: 'Needs Improvement', color: 'text-red-500', bg: 'bg-red-900/50 border-red-700', glow: 'from-red-500/30 via-red-900/10' };
-  };
+  const getEvaluationStatus = evaluationBand;
 
   const handlePlayerClick = async (player: any) => {
     const request = ++selectionRequest.current;
     if (selectedPlayer?.id === player.id) { setSelectedPlayer(null); setPlayerMatches([]); setWeeklyReviews([]); setCoachWeeklyReports([]); setImprovementTargets([]); setSummary(null); setLoadingStats(false); return; }
     setSelectedPlayer(player);
     setSummary(null);
+    // On phones the details open below the player grid, so bring them into view.
+    window.requestAnimationFrame(() => {
+      document.getElementById('player-evaluation-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     setWeeklyReviews([]);
     setCoachWeeklyReports([]);
     setImprovementTargets([]);
@@ -179,38 +160,9 @@ export default function EvaluationPage() {
 
     setWeeklyReviews(weeklyReviewsFromMatches(allStats, matchDates, Number(player.id), activeTeam));
 
+    setSummary(summarizePlayer(allStats, totalTeamMatches));
+
     if (allStats.length > 0) {
-      // Legacy rows (status = null) → treat as 'played'
-      const playedRows = allStats.filter((s) => !s.status || s.status === 'played');
-      // Attendance = played + bench ONLY (absent does NOT count)
-      const attendedRows = allStats.filter((s) => !s.status || s.status === 'played' || s.status === 'bench');
-      const absentRows = allStats.filter((s) => s.status === 'absent');
-
-      const assessedRows = playedRows.filter(hasSixRatings);
-      const coachAvg = assessedRows.length > 0
-        ? assessedRows.reduce((total, row) => total + weightedScore(row), 0) / assessedRows.length
-        : null;
-
-      const attended = attendedRows.length;
-      const attendanceRate = totalTeamMatches > 0 ? Math.round((attended / totalTeamMatches) * 100) : 0;
-      const attendanceScore = 1 + (attendanceRate / 100) * 4;
-      const overallEvaluation = coachAvg === null ? null : coachAvg * COACH_RATING_WEIGHT + attendanceScore * ATTENDANCE_WEIGHT;
-
-      setSummary({
-        played: playedRows.length,
-        attended,
-        attendanceRate,
-        benched: attendedRows.filter((s) => s.status === 'bench').length,
-        absent: absentRows.length,
-        coachAvg,
-        assessed: assessedRows.length,
-        attendanceScore,
-        overallEvaluation,
-        totalKills: playedRows.reduce((a, s) => a + (s.kills || 0), 0),
-        totalDeaths: playedRows.reduce((a, s) => a + (s.deaths || 0), 0),
-        totalAssists: playedRows.reduce((a, s) => a + (s.assists || 0), 0),
-      });
-
       const last5 = allStats.slice(0, 5);
       const { data: matchesData, error: mErr } = await supabase.from('matches').select('*').in('id', last5.map((s) => s.match_id));
       if (mErr) console.error('Matches error:', mErr);
@@ -218,15 +170,9 @@ export default function EvaluationPage() {
 
       setPlayerMatches(last5.map((stat) => {
         const m = matchesData?.find((m) => m.id === stat.match_id);
-        const matchAvg = (!stat.status || stat.status === 'played') && hasSixRatings(stat) ? weightedScore(stat) : null;
-        return { ...stat, match: m || null, matchEvaluation: matchAvg };
+        return { ...stat, match: m || null, matchEvaluation: matchEvaluation(stat) };
       }));
     } else {
-      setSummary({
-        played: 0, attended: 0, attendanceRate: 0, benched: 0, absent: 0,
-        coachAvg: null, assessed: 0, attendanceScore: 1, overallEvaluation: null,
-        totalKills: 0, totalDeaths: 0, totalAssists: 0,
-      });
       setPlayerMatches([]);
     }
     setLoadingStats(false);
@@ -240,55 +186,32 @@ export default function EvaluationPage() {
   else if (selectedPlayer && loadingStats) currentGlow = 'from-accent/20 via-accent/5 animate-pulse';
 
   return (
-    <main className="min-h-screen bg-[#0a0508] text-white flex flex-col items-center pt-10 md:pt-16 p-6 md:p-10 pb-20 relative overflow-hidden" style={themeStyle(activeTeam)}>
-      <div className="fixed inset-0 z-0 pointer-events-none flex items-center justify-center">
-        <div className="absolute inset-0 bg-gradient-to-b from-[#121212]/90 via-[#121212]/80 to-[#121212] z-10 transition-colors duration-1000"></div>
-        <img key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="DAG Wallpaper" className="w-[150vw] md:w-[70vw] opacity-15 blur-[2px] grayscale-[30%] mix-blend-lighten z-0 object-contain" />
-        <div className={`absolute inset-0 z-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] to-transparent transition-all duration-1000 ease-in-out opacity-80 ${currentGlow}`}></div>
-      </div>
-
-      <div className="relative z-30 w-full max-w-5xl flex flex-col items-center">
-        {/* Team switch */}
-        <div className="mb-6 flex w-full justify-center"><TeamSelector value={activeTeam} onChange={setActiveTeam} /></div>
-
-        {/* Header */}
-        <div className="relative bg-accent-deep/80 backdrop-blur-md p-8 md:p-10 rounded-2xl border border-accent/30 shadow-[0_10px_50px_var(--accent-glow-soft)] w-full flex flex-col md:flex-row justify-between items-center gap-8 mb-12 overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-64 h-64 rounded-full bg-accent/20 blur-3xl pointer-events-none"></div>
-          <div className="relative">
-            <p className="text-xs tracking-[0.4em] text-gray-400 uppercase mb-2">De Ant Gaming</p>
-            <h1 className="text-4xl md:text-6xl font-black uppercase leading-tight bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-transparent drop-shadow-lg">{activeTeam}</h1>
-            <p className="text-gray-300 font-semibold tracking-widest uppercase text-sm mt-2">Evaluation</p>
-
-          </div>
-          <Image key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="DAG Logo" width={190} height={190} className="object-contain drop-shadow-2xl relative animate-fadeIn" />
-        </div>
-
-        <TeamNavigation current={CURRENT} />
-
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Evaluation" current={CURRENT}
+      backdrop={<div className={`absolute inset-0 z-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] to-transparent opacity-80 transition-all duration-1000 ease-in-out ${currentGlow}`} />}>
         {/* Player selection */}
         <div className="w-full">
           <h2 className="text-2xl font-bold mb-1 text-gray-100 uppercase tracking-wider">Player Evaluation</h2>
           <p className="text-xs text-gray-500 mb-5 border-b border-gray-800/50 pb-3">Select a player to view attendance, ratings, weekly KPI graphs, and match breakdown.</p>
           {loading ? (
-            <p className="text-gray-500 italic py-10 text-center animate-pulse">Loading roster...</p>
+            <CardGridSkeleton count={5} label="Loading players" />
+          ) : loadError ? (
+            <LoadError what="player evaluations" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
           ) : playersOnly.length === 0 ? (
             <p className="text-gray-500 italic py-10 text-center">No active players found for {activeTeam}.</p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               {playersOnly.map((player) => (
-                <div key={player.id} onClick={() => handlePlayerClick(player)}
-                  className={`bg-[#1a1a1a]/80 backdrop-blur p-5 rounded-xl border transition-all flex flex-col items-center text-center cursor-pointer group shadow-lg hover:-translate-y-1.5 ${
+                <button type="button" key={player.id} onClick={() => handlePlayerClick(player)} aria-pressed={selectedPlayer?.id === player.id}
+                  className={`bg-[#1a1a1a]/80 backdrop-blur p-4 sm:p-5 rounded-xl border transition-all flex flex-col items-center text-center cursor-pointer group shadow-lg hover:-translate-y-1.5 ${
                     selectedPlayer?.id === player.id ? 'border-accent ring-2 ring-accent/50 shadow-[0_0_25px_var(--accent-glow)]' : 'border-gray-800 hover:border-accent/60 hover:shadow-[0_0_20px_var(--accent-glow-soft)]'}`}>
-                  {player.image_url ? (
-                    <img src={player.image_url} className="w-16 h-16 rounded-full object-cover object-top mb-4 border-2 border-accent shadow-lg group-hover:scale-110 transition-transform" />
-                  ) : (
-                    <div className="w-16 h-16 bg-accent-deep rounded-full flex items-center justify-center mb-4 border-2 border-accent shadow-lg">
+                  <RemoteImage src={player.image_url} alt="" width={64} height={64}
+                    className="w-16 h-16 rounded-full object-cover object-top mb-4 border-2 border-accent shadow-lg group-hover:scale-110 transition-transform"
+                    fallback={<div className="w-16 h-16 bg-accent-deep rounded-full flex items-center justify-center mb-4 border-2 border-accent shadow-lg">
                       <span className="font-bold text-xl text-white">{player.ign?.charAt(0).toUpperCase()}</span>
-                    </div>
-                  )}
-                  <h3 className="text-lg font-bold text-white mb-1 group-hover:text-accent transition-colors">{player.ign}</h3>
+                    </div>} />
+                  <h3 className="text-base sm:text-lg font-bold text-white mb-1 break-all group-hover:text-accent transition-colors">{player.ign}</h3>
                   <p className="text-accent text-xs font-bold uppercase tracking-wider">{player.role}</p>
-                </div>
+                </button>
               ))}
             </div>
           )}
@@ -298,55 +221,59 @@ export default function EvaluationPage() {
         {selectedPlayer !== null && (() => {
           const overallStatus = summary?.overallEvaluation == null ? null : getEvaluationStatus(summary.overallEvaluation);
           return (
-            <div className="w-full mt-10 bg-[#1a1a1a]/90 backdrop-blur-xl p-6 md:p-8 rounded-2xl border-t-4 border-accent shadow-2xl animate-fadeIn relative overflow-hidden">
+            <div id="player-evaluation-detail" className="w-full mt-8 sm:mt-10 scroll-mt-20 bg-[#1a1a1a]/90 backdrop-blur-xl p-4 sm:p-6 md:p-8 rounded-2xl border-t-4 border-accent shadow-2xl animate-fadeIn relative overflow-hidden">
               <div className="flex justify-between items-start border-b border-gray-800/50 pb-6 gap-4 relative z-10">
-                <div className="flex items-center gap-5">
-                  {selectedPlayer.image_url ? (
-                    <img src={selectedPlayer.image_url} className="w-20 h-20 rounded-full object-cover object-top border-2 border-accent shadow-lg" />
-                  ) : (
-                    <div className="w-20 h-20 bg-accent-deep rounded-full flex items-center justify-center border-2 border-accent shadow-lg">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+                  <RemoteImage src={selectedPlayer.image_url} alt={selectedPlayer.ign} width={80} height={80}
+                    className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-full object-cover object-top border-2 border-accent shadow-lg"
+                    fallback={<div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-accent-deep rounded-full flex items-center justify-center border-2 border-accent shadow-lg">
                       <span className="font-bold text-3xl text-white">{selectedPlayer.ign?.charAt(0).toUpperCase()}</span>
-                    </div>
-                  )}
-                  <div>
-                    <h3 className="text-3xl font-extrabold uppercase drop-shadow-md">{selectedPlayer.ign}</h3>
+                    </div>} />
+                  <div className="min-w-0">
+                    <h3 className="break-all text-2xl sm:text-3xl font-extrabold uppercase drop-shadow-md">{selectedPlayer.ign}</h3>
                     <p className="text-accent text-xs font-bold uppercase tracking-widest mt-1">{selectedPlayer.role}</p>
                     <p className="text-gray-300 text-sm mt-1">Signature Hero: <span className="text-white font-bold">{selectedPlayer.main_hero || '—'}</span></p>
+                    <Link href={playerPath(selectedPlayer.id, selectedPlayer.ign)} className="mt-2 inline-flex min-h-9 items-center text-xs font-black uppercase tracking-widest text-accent hover:underline">
+                      Full player profile →
+                    </Link>
                   </div>
                 </div>
-                <button onClick={() => setSelectedPlayer(null)} className="bg-gray-800/80 hover:bg-gray-700 px-4 py-2 rounded-full text-xs font-bold uppercase text-white transition-colors">Close ✕</button>
+                <button type="button" onClick={() => setSelectedPlayer(null)} aria-label="Close player details"
+                  className="flex min-h-11 shrink-0 items-center rounded-full bg-gray-800/80 px-4 text-xs font-bold uppercase text-white transition-colors hover:bg-gray-700">
+                  <span className="hidden sm:inline">Close&nbsp;</span>✕
+                </button>
               </div>
 
               {loadingStats ? (
                 <p className="text-center text-accent py-16 font-bold animate-pulse tracking-widest uppercase">Calculating metrics...</p>
               ) : summary ? (
                 <div className="relative z-10">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-                    <div className="bg-[#121212]/80 backdrop-blur p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
+                    <div className="bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
                       <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest">Attendance</h4>
-                      <Ring value={summary.attendanceRate} />
+                      <Ring value={summary.attendanceRate} size={96} />
                       <p className="text-xs text-gray-500 mt-3">{summary.attended} / {totalTeamMatches} matches</p>
                     </div>
 
-                    <div className="bg-[#121212]/80 backdrop-blur p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
+                    <div className="bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
                       <h4 className="text-gray-400 text-xs font-bold mb-2 uppercase tracking-widest">Matches Played</h4>
-                      <p className="text-6xl font-black text-white drop-shadow-md">{summary.played}</p>
+                      <p className="text-5xl sm:text-6xl font-black text-white drop-shadow-md">{summary.played}</p>
                       <div className="flex gap-2 mt-3 text-[10px] font-bold uppercase">
                         <span className="px-2 py-0.5 rounded bg-yellow-900/40 text-yellow-400">{summary.benched} benched</span>
                         <span className="px-2 py-0.5 rounded bg-red-900/40 text-red-400">{summary.absent} absent</span>
                       </div>
                     </div>
 
-                    <div className={`p-6 rounded-xl border flex flex-col items-center justify-center text-center shadow-lg backdrop-blur ${overallStatus?.bg || 'border-gray-700 bg-gray-900/40'}`}>
+                    <div className={`col-span-2 lg:col-span-1 p-4 sm:p-6 rounded-xl border flex flex-col items-center justify-center text-center shadow-lg backdrop-blur ${overallStatus?.bg || 'border-gray-700 bg-gray-900/40'}`}>
                       <h4 className="text-gray-300 text-xs font-bold mb-2 uppercase tracking-widest">Overall Evaluation</h4>
                       {overallStatus ? (
                         <>
                           <p className={`text-5xl font-black drop-shadow-md ${overallStatus.color}`}>
-                            {summary.overallEvaluation.toFixed(1)} <span className="text-xl text-white/50">/ 5.0</span>
+                            {(summary.overallEvaluation ?? 0).toFixed(1)} <span className="text-xl text-white/50">/ 5.0</span>
                           </p>
                           <p className={`mt-2 font-black uppercase tracking-wider px-3 py-1 rounded-full bg-black/40 text-xs ${overallStatus.color}`}>{overallStatus.label}</p>
                           <p className="text-[10px] text-gray-400 mt-2 leading-tight">
-                            Coach {summary.coachAvg.toFixed(1)} ({Math.round(COACH_RATING_WEIGHT * 100)}%) · Attendance {summary.attendanceRate}% ({Math.round(ATTENDANCE_WEIGHT * 100)}%)
+                            Coach {(summary.coachAvg ?? 0).toFixed(1)} ({Math.round(COACH_RATING_WEIGHT * 100)}%) · Attendance {summary.attendanceRate}% ({Math.round(ATTENDANCE_WEIGHT * 100)}%)
                           </p>
                         </>
                       ) : (
@@ -357,7 +284,7 @@ export default function EvaluationPage() {
                       )}
                     </div>
 
-                    <div className="bg-[#121212]/80 backdrop-blur p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center shadow-lg">
+                    <div className="col-span-2 lg:col-span-1 bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center shadow-lg">
                       <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest text-center">Total K / D / A</h4>
                       <div className="flex gap-4 text-center">
                         <div><p className="text-3xl font-black text-green-400">{summary.totalKills}</p><p className="text-[10px] text-gray-500 font-bold">KILLS</p></div>
@@ -432,9 +359,9 @@ export default function EvaluationPage() {
                         const isAbsent = log.status === 'absent';
                         const isBench = log.status === 'bench';
                         return (
-                          <div key={log.id} className={`bg-[#121212]/60 backdrop-blur p-5 rounded-xl border shadow-lg ${isAbsent ? 'border-red-900/60' : 'border-gray-800'}`}>
+                          <div key={log.id} className={`bg-[#121212]/60 backdrop-blur p-4 sm:p-5 rounded-xl border shadow-lg ${isAbsent ? 'border-red-900/60' : 'border-gray-800'}`}>
                             <div className="flex justify-between items-center border-b border-gray-800/50 pb-3 mb-3 gap-2 flex-wrap">
-                              <span className="font-bold text-lg">
+                              <span className="min-w-0 break-words font-bold text-base sm:text-lg">
                                 DAG vs {log.match?.opponent_name}{' '}
                                 <span className="text-xs font-normal text-gray-500 bg-black/50 px-2 py-0.5 rounded ml-2">{log.match?.match_type || 'Scrim'}</span>
                               </span>
@@ -459,7 +386,7 @@ export default function EvaluationPage() {
                               <div className="flex flex-col md:flex-row gap-6">
                                 <div className="flex-1">
                                   <p className="text-[10px] text-gray-400 uppercase tracking-widest mb-2 border-b border-gray-800 pb-1">Coach Ratings</p>
-                                  <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm font-bold bg-black/30 p-3 rounded border border-gray-800/50">
+                                  <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-x-6 gap-y-2 text-sm font-bold bg-black/30 p-3 rounded border border-gray-800/50">
                                     {WEEKLY_METRICS.map((metric) => (
                                       <div key={metric.key} className="flex justify-between items-center gap-2 text-gray-300">
                                         <span>{metric.label}:</span>
@@ -471,7 +398,7 @@ export default function EvaluationPage() {
                                   </div>
                                   <p className="text-xs text-gray-400 mt-3 font-bold tracking-wider">Game KDA: <span className="text-green-400 text-base">{log.kills}/{log.deaths}/{log.assists}</span></p>
                                 </div>
-                                <div className={`flex-shrink-0 flex flex-col justify-center items-center w-36 border-l-4 p-4 shadow-inner rounded ${matchStatus ? matchStatus.bg.split(' ')[1] : 'border-gray-700'} bg-black/40`}>
+                                <div className={`flex-shrink-0 flex flex-col justify-center items-center w-full md:w-36 border-l-4 p-4 shadow-inner rounded ${matchStatus ? matchStatus.bg.split(' ')[1] : 'border-gray-700'} bg-black/40`}>
                                   <span className="text-[10px] uppercase text-gray-400 font-bold tracking-widest mb-1">Match Eval</span>
                                   {matchStatus ? (
                                     <>
@@ -508,11 +435,9 @@ export default function EvaluationPage() {
                     <Ring value={a.rate} size={96} />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        {s.image_url ? (
-                          <img src={s.image_url} className="w-8 h-8 rounded-full object-cover object-top border border-yellow-500" />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-yellow-900/30 border border-yellow-500 flex items-center justify-center text-xs font-bold">{s.ign?.charAt(0).toUpperCase()}</div>
-                        )}
+                        <RemoteImage src={s.image_url} alt="" width={32} height={32}
+                          className="w-8 h-8 rounded-full object-cover object-top border border-yellow-500"
+                          fallback={<div className="w-8 h-8 rounded-full bg-yellow-900/30 border border-yellow-500 flex items-center justify-center text-xs font-bold">{s.ign?.charAt(0).toUpperCase()}</div>} />
                         <h3 className="font-bold truncate">{s.ign}</h3>
                       </div>
                       <p className="text-yellow-400 text-xs font-bold uppercase tracking-wider">{s.role}</p>
@@ -525,7 +450,6 @@ export default function EvaluationPage() {
             </div>
           </div>
         )}
-      </div>
-    </main>
+    </TeamPageShell>
   );
 }

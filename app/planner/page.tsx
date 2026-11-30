@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import DagHomeNavigation from '../../lib/DagHomeNavigation';
 import { supabase } from '../../lib/supabase';
+import { notify, confirmDialog } from '../../lib/feedback';
 import { DEFAULT_TEAM, TEAMS } from '../../lib/teamTheme';
 import { useEffect, useRef, useState } from 'react';
 
@@ -143,8 +144,8 @@ export default function PlannerPage() {
   const setTeamVisible = (team: 'blue' | 'red', v: boolean) => setTokens((prev) => prev.map((t) => (t.team === team ? { ...t, visible: v } : t)));
 
   async function savePlan(asNew: boolean) {
-    if (!canManage) { alert('Only approved managers can save plans.'); return; }
-    if (!planName.trim()) { alert('Give the plan a name first.'); return; }
+    if (!canManage) { notify('Only approved managers can save plans.', 'error'); return; }
+    if (!planName.trim()) { notify('Give the plan a name first.', 'error'); return; }
     setSaving(true);
     const payload = {
       team: activeTeam,
@@ -157,10 +158,10 @@ export default function PlannerPage() {
       ? await supabase.from('planner_plans').update(payload).eq('id', loadedId).select()
       : await supabase.from('planner_plans').insert(payload).select();
     setSaving(false);
-    if (res.error) { alert('Failed to save plan: ' + res.error.message); return; }
-    if (!res.data || res.data.length === 0) { alert('Nothing was saved. Check the planner_plans policies in Supabase.'); return; }
+    if (res.error) { notify('Failed to save plan: ' + res.error.message, 'error'); return; }
+    if (!res.data || res.data.length === 0) { notify('Nothing was saved. Check the planner_plans policies in Supabase.', 'error'); return; }
     setLoadedId(res.data[0].id);
-    alert(loadedId && !asNew ? 'Plan updated!' : 'Plan saved!');
+    notify(loadedId && !asNew ? 'Plan updated!' : 'Plan saved!', 'success');
     loadPlans();
   }
 
@@ -175,10 +176,10 @@ export default function PlannerPage() {
   }
 
   async function deletePlan(id: number) {
-    if (!canManage) { alert('Only approved managers can delete plans.'); return; }
-    if (!confirm('Delete this plan?')) return;
+    if (!canManage) { notify('Only approved managers can delete plans.', 'error'); return; }
+    if (!(await confirmDialog({ title: 'Delete this plan?', message: 'The saved plan will be permanently removed.', danger: true }))) return;
     const { error } = await supabase.from('planner_plans').delete().eq('id', id);
-    if (error) { alert('Delete failed: ' + error.message); return; }
+    if (error) { notify('Delete failed: ' + error.message, 'error'); return; }
     if (loadedId === id) setLoadedId(null);
     loadPlans();
   }
@@ -213,7 +214,7 @@ export default function PlannerPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#090a0d] text-white flex flex-col items-center pt-10 md:pt-16 p-4 md:p-10 pb-20 relative overflow-hidden">
+    <main className="min-h-screen bg-[#090a0d] text-white flex flex-col items-center pt-6 sm:pt-10 md:pt-16 p-3 sm:p-4 md:p-10 pb-24 relative overflow-x-clip">
       <div className="relative z-10 w-full max-w-6xl flex flex-col items-center">
         <div className="relative w-full rounded-2xl border border-gray-700 bg-[#14171d] p-5 shadow-lg sm:p-8">
           <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
@@ -247,7 +248,7 @@ export default function PlannerPage() {
               <div className="flex items-center gap-2">
                 {PALETTE.map((c) => (
                   <button key={c} onClick={() => { setColor(c); setTool('draw'); }}
-                    className={`w-6 h-6 rounded-full border-2 transition-transform ${color === c ? 'border-white scale-125' : 'border-transparent'}`} style={{ background: c }} title="Brush color" />
+                    className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full border-2 transition-transform ${color === c ? 'border-white scale-125' : 'border-transparent'}`} style={{ background: c }} title="Brush color" />
                 ))}
               </div>
               <div className="flex items-center gap-2">
@@ -293,16 +294,16 @@ export default function PlannerPage() {
             <div className="bg-[#1a1a1a]/80 backdrop-blur p-4 rounded-xl border border-gray-800 shadow-lg">
               <h3 className="font-black uppercase tracking-wider text-accent mb-3">{loadedId ? 'Editing Plan' : 'Save Plan'}</h3>
               <div className="flex flex-col gap-2">
-                <input type="text" placeholder="Plan name *" value={planName} onChange={(e) => setPlanName(e.target.value)} className="bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
-                <input type="text" placeholder="Opponent (optional)" value={opponent} onChange={(e) => setOpponent(e.target.value)} className="bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
-                <textarea rows={4} placeholder="Notes: rotations, objective timings..." value={notes} onChange={(e) => setNotes(e.target.value)} className="bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none resize-none" />
+                <input type="text" placeholder="Plan name *" value={planName} onChange={(e) => setPlanName(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
+                <input type="text" placeholder="Opponent (optional)" value={opponent} onChange={(e) => setOpponent(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
+                <textarea rows={4} placeholder="Notes: rotations, objective timings..." value={notes} onChange={(e) => setNotes(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none resize-none" />
                 {canManage ? (
                   <div className="flex gap-2">
-                    <button onClick={() => savePlan(false)} disabled={saving} className="flex-1 bg-accent hover:bg-accent-dark font-bold uppercase text-sm py-2 rounded transition-colors">
+                    <button onClick={() => savePlan(false)} disabled={saving} className="min-h-11 flex-1 bg-accent hover:bg-accent-dark font-bold uppercase text-sm py-2 rounded transition-colors">
                       {saving ? 'Saving...' : loadedId ? 'Update' : 'Save'}
                     </button>
                     {loadedId && (
-                      <button onClick={() => savePlan(true)} disabled={saving} className="flex-1 bg-gray-700 hover:bg-gray-600 font-bold uppercase text-sm py-2 rounded transition-colors">Save as new</button>
+                      <button onClick={() => savePlan(true)} disabled={saving} className="min-h-11 flex-1 bg-gray-700 hover:bg-gray-600 font-bold uppercase text-sm py-2 rounded transition-colors">Save as new</button>
                     )}
                   </div>
                 ) : (
@@ -322,7 +323,7 @@ export default function PlannerPage() {
                       <p className="font-bold text-sm truncate">{p.name}</p>
                       <p className="text-[10px] text-gray-500 truncate">{p.opponent ? `vs ${p.opponent} · ` : ''}{new Date(p.created_at).toLocaleDateString('en-GB')}</p>
                     </button>
-                    {canManage && <button onClick={() => deletePlan(p.id)} className="bg-red-900/60 hover:bg-red-800 text-red-300 text-xs px-2 py-1 rounded">Del</button>}
+                    {canManage && <button onClick={() => deletePlan(p.id)} className="min-h-10 bg-red-900/60 hover:bg-red-800 text-red-300 text-xs px-3 rounded" aria-label={`Delete plan ${p.name}`}>Del</button>}
                   </div>
                 ))}
               </div>
