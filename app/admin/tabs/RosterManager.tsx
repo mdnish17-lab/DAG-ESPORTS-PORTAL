@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabase';
 import { notify, confirmDialog } from '../../../lib/feedback';
 import RemoteImage from '../../../lib/RemoteImage';
 import { ROLES, calcAge } from '../shared';
+import { ImageUploadField } from '../../../lib/ImageUploadField';
 
 type Props = {
   activeTeam: string;
@@ -126,7 +127,7 @@ export default function RosterManager({ activeTeam, roster, canRoster, onChanged
           </div>
           <input type="text" placeholder="Location / Stay" value={newStay} onChange={(e) => setNewStay(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
           <input type="text" placeholder="SIGNATURE HERO" aria-label="Signature Hero" value={newMainHero} onChange={(e) => setNewMainHero(e.target.value.toUpperCase())} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
-          <input type="text" placeholder="Image URL" value={newImageUrl} onChange={(e) => setNewImageUrl(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none" />
+          <ImageUploadField label="Photo" value={newImageUrl} onChange={setNewImageUrl} kind="photo" folder="players" />
           <textarea placeholder="Achievements (one per line)" value={newAchievements} onChange={(e) => setNewAchievements(e.target.value)} rows={2} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 text-sm outline-none resize-none" />
           <button type="submit" disabled={addingPlayer} className="min-h-11 disabled:opacity-50 bg-green-700 hover:bg-green-600 font-bold uppercase tracking-wider py-2 rounded text-sm mt-2 transition-colors">
             {addingPlayer ? 'Adding...' : '+ Add Member'}
@@ -152,7 +153,7 @@ export default function RosterManager({ activeTeam, roster, canRoster, onChanged
                       <input type="text" value={editForm.full_name} onChange={(e) => setEditForm({ ...editForm, full_name: e.target.value })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs" placeholder="Full Name" />
                       <input type="text" value={editForm.stay} onChange={(e) => setEditForm({ ...editForm, stay: e.target.value })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs" placeholder="Stay" />
                       <input type="text" value={editForm.main_hero} onChange={(e) => setEditForm({ ...editForm, main_hero: e.target.value.toUpperCase() })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs" placeholder="SIGNATURE HERO" aria-label="Signature Hero" />
-                      <input type="text" value={editForm.image_url} onChange={(e) => setEditForm({ ...editForm, image_url: e.target.value })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs sm:col-span-2" placeholder="Image URL" />
+                      <div className="sm:col-span-2"><ImageUploadField label="Photo" value={editForm.image_url} onChange={(url) => setEditForm((f) => ({ ...f, image_url: url }))} kind="photo" folder="players" /></div>
                       <input type="text" value={editForm.mlbb_id} onChange={(e) => setEditForm({ ...editForm, mlbb_id: e.target.value })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs" placeholder="MLBB ID" />
                       <input type="text" value={editForm.mlbb_server} onChange={(e) => setEditForm({ ...editForm, mlbb_server: e.target.value })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs" placeholder="Server" />
                       <input type="date" value={editForm.date_of_birth} onChange={(e) => setEditForm({ ...editForm, date_of_birth: e.target.value })} className="min-h-11 bg-[#1a1a1a] border border-gray-700 rounded px-2 py-2 text-white text-xs sm:col-span-2" title="Date of Birth" />

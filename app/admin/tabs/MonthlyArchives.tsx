@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { notify, confirmDialog } from '../../../lib/feedback';
 import { fieldClass } from '../shared';
+import { StorageMeterView } from '../../../lib/ImageUploadField';
+import { formatBytes } from '../../../lib/imageUpload';
 
 /**
  * Monthly Archives (see ARCHIVE_AND_RETENTION_PLAN.md and supabase/17_*.sql).
@@ -78,6 +80,14 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
   const [working, setWorking] = useState('');
   const [dryRun, setDryRun] = useState<DryRunRow[] | null>(null);
   const [dryRunError, setDryRunError] = useState('');
+  const [usage, setUsage] = useState<Array<{ bucket_id: string; total_bytes: number; file_count: number }> | null>(null);
+
+  useEffect(() => {
+    // Needs SQL 18. If it isn't installed yet the meter simply stays hidden.
+    void supabase.rpc('storage_usage').then(({ data, error }) => {
+      if (!error) setUsage((data || []) as Array<{ bucket_id: string; total_bytes: number; file_count: number }>);
+    });
+  }, []);
 
   const loadArchives = useCallback(async () => {
     setLoading(true);
@@ -134,6 +144,9 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
           problems.push(`${label}: ${res.error.message}`);
         }
       }
+      // Picks & bans (SQL 18). Missing table = no drafts recorded yet.
+      const draftRes = matchIds.length ? await supabase.from('match_drafts').select('*').in('match_id', matchIds) : { data: [], error: null };
+      if (draftRes.error && !['42P01', 'PGRST205'].includes(draftRes.error.code || '')) problems.push('match_drafts: ' + draftRes.error.message);
       // Weekly KPI rows (only if the optional table is in use).
       const weeklyKpi = await supabase.from('weekly_player_kpi').select('*').eq('team', activeTeam).gte('week_start', start).lte('week_start', end);
       if (weeklyKpi.error && !['42P01', 'PGRST205'].includes(weeklyKpi.error.code || '')) problems.push('weekly_player_kpi: ' + weeklyKpi.error.message);
@@ -155,6 +168,7 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
         month,
         matches: matches || [],
         player_assessments: stats.data || [],
+        match_drafts: draftRes.error ? [] : (draftRes.data || []),
         roster_snapshot: roster.data || [],
         weekly_reports: reports.data || [],
         weekly_targets: targets.data || [],
@@ -169,6 +183,7 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
         counts: {
           matches: snapshot.matches.length,
           player_assessments: snapshot.player_assessments.length,
+          match_drafts: snapshot.match_drafts.length,
           roster: snapshot.roster_snapshot.length,
           weekly_reports: snapshot.weekly_reports.length,
           weekly_targets: snapshot.weekly_targets.length,
@@ -278,6 +293,21 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
         </div>
         {working && <p role="status" className="mt-3 text-xs text-gray-400">Keep this page open until it finishes.</p>}
       </section>
+
+      {usage && (
+        <section className="rounded-2xl border border-gray-800 bg-[#1a1a1a]/90 p-4 sm:p-6">
+          <StorageMeterView usedBytes={usage.reduce((sum, b) => sum + Number(b.total_bytes), 0)} />
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500">
+            {usage.map((b) => (
+              <li key={b.bucket_id}>
+                {b.bucket_id === 'dag-media' ? 'Photos & screenshots' : b.bucket_id === 'monthly-archives' ? 'Archive copies' : b.bucket_id}:{' '}
+                {formatBytes(Number(b.total_bytes))} ({b.file_count} files)
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[11px] text-gray-600">Supabase Free includes 1 GB for all files. Uploads are compressed automatically.</p>
+        </section>
+      )}
 
       <section className="rounded-2xl border border-gray-800 bg-[#1a1a1a]/90 p-4 sm:p-6">
         <h3 className="mb-4 font-black uppercase text-accent">Saved archives</h3>

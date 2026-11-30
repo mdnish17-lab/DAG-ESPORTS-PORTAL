@@ -9,6 +9,7 @@ import { useActiveTeam } from '../../lib/useActiveTeam';
 import { isStaffRole } from '../../lib/playerSummary';
 import { playerPath } from '../../lib/site';
 import { CardGridSkeleton, LoadError } from '../../lib/PageStates';
+import { useT } from '../../lib/i18n';
 
 const CURRENT = '/roster';
 
@@ -18,6 +19,7 @@ type RosterMember = {
 };
 
 export default function RosterPage() {
+  const t = useT();
   const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,29 +74,29 @@ export default function RosterPage() {
             {isStaffCard ? '★ ' : ''}{player.role}
           </span>
           <span className={`text-[10px] font-bold uppercase tracking-wider ${expanded ? (isStaffCard ? 'text-yellow-400' : 'text-accent') : 'text-gray-500'}`}>
-            {expanded ? '▲ Hide details' : '▼ Show details'}
+            {expanded ? '▲ ' + t('roster.hide') : '▼ ' + t('roster.show')}
           </span>
         </button>
 
         {expanded && (
           <div id={`player-details-${player.id}`} className="mx-4 flex animate-fadeIn flex-col gap-2 border-t border-gray-800 pb-5 pt-4 text-sm sm:mx-5">
-            <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">Full Name</span><span className="text-right text-white">{player.full_name || '—'}</span></div>
-            <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">Age</span><span className="text-right text-white">{player.age != null ? `${player.age} years old` : '—'}</span></div>
-            <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">Location</span><span className="text-right text-white">{player.stay || '—'}</span></div>
+            <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">{t('roster.fullName')}</span><span className="text-right text-white">{player.full_name || '—'}</span></div>
+            <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">{t('roster.age')}</span><span className="text-right text-white">{player.age != null ? t('roster.ageValue', { n: player.age }) : '—'}</span></div>
+            <div className="flex justify-between gap-4"><span className="font-semibold text-gray-400">{t('roster.location')}</span><span className="text-right text-white">{player.stay || '—'}</span></div>
             <div className="mt-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Achievements</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">{t('roster.achievements')}</span>
               {player.achievements ? (
                 <ul className="mt-1 list-inside list-disc space-y-1 text-xs text-gray-200">
                   {player.achievements.split('\n').filter((a) => a.trim()).map((a, i) => (<li key={i}>{a.trim()}</li>))}
                 </ul>
               ) : (
-                <p className="mt-1 text-xs italic text-gray-500">No achievements listed.</p>
+                <p className="mt-1 text-xs italic text-gray-500">{t('roster.noAchievements')}</p>
               )}
             </div>
             {!isStaffCard && (
               <Link href={playerPath(player.id, player.ign)}
                 className="mt-3 flex min-h-11 items-center justify-center rounded-lg border border-accent/50 bg-accent/10 text-xs font-black uppercase tracking-widest text-accent hover:bg-accent/20">
-                View full profile →
+                {t('roster.profile')} →
               </Link>
             )}
           </div>
@@ -104,18 +106,18 @@ export default function RosterPage() {
   };
 
   return (
-    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Roster" current={CURRENT}>
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section={t('section.roster')} current={CURRENT}>
       {loading ? (
-        <CardGridSkeleton count={6} label="Loading roster" />
+        <CardGridSkeleton count={6} label={t('state.loading')} />
       ) : loadError ? (
-        <LoadError what="the roster" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+        <LoadError what={t('section.roster')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
       ) : (
         <>
           <section className="mt-2 w-full">
-            <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-gray-200 sm:text-2xl">Active Players ({players.length})</h2>
-            <p className="mb-5 border-b border-gray-800 pb-3 text-xs text-gray-500">Tap a card to view full name, age, general location and player achievements. Sensitive account information remains private.</p>
+            <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-gray-200 sm:text-2xl">{t('roster.active', { n: players.length })}</h2>
+            <p className="mb-5 border-b border-gray-800 pb-3 text-xs text-gray-500">{t('roster.hint')}</p>
             {players.length === 0 ? (
-              <p className="py-10 text-center italic text-gray-500">No players for {activeTeam} yet.</p>
+              <p className="py-10 text-center italic text-gray-500">{t('roster.empty', { team: activeTeam })}</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{players.map(renderCard)}</div>
             )}
@@ -123,8 +125,8 @@ export default function RosterPage() {
 
           {staff.length > 0 && (
             <section className="mt-12 w-full">
-              <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-yellow-400 sm:text-2xl">★ Coaching &amp; Management ({staff.length})</h2>
-              <p className="mb-5 border-b border-yellow-900/50 pb-3 text-xs text-gray-500">Team staff. Their attendance is shown on the Evaluation page.</p>
+              <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-yellow-400 sm:text-2xl">★ {t('roster.staff', { n: staff.length })}</h2>
+              <p className="mb-5 border-b border-yellow-900/50 pb-3 text-xs text-gray-500">{t('roster.staffHint')}</p>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{staff.map(renderCard)}</div>
             </section>
           )}

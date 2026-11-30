@@ -15,6 +15,7 @@ import {
   COACH_RATING_WEIGHT, ATTENDANCE_WEIGHT, type PlayerSummary,
 } from '../../lib/playerSummary';
 import { playerPath } from '../../lib/site';
+import { useT } from '../../lib/i18n';
 import Ring from '../../lib/Ring';
 
 const CURRENT = '/evaluation';
@@ -22,6 +23,7 @@ const CURRENT = '/evaluation';
 const isStaffRole = (p: any) => isStaffRoleName(p.role);
 
 export default function EvaluationPage() {
+  const t = useT();
   const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -186,18 +188,18 @@ export default function EvaluationPage() {
   else if (selectedPlayer && loadingStats) currentGlow = 'from-accent/20 via-accent/5 animate-pulse';
 
   return (
-    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Evaluation" current={CURRENT}
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section={t('section.evaluation')} current={CURRENT}
       backdrop={<div className={`absolute inset-0 z-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] to-transparent opacity-80 transition-all duration-1000 ease-in-out ${currentGlow}`} />}>
         {/* Player selection */}
         <div className="w-full">
-          <h2 className="text-2xl font-bold mb-1 text-gray-100 uppercase tracking-wider">Player Evaluation</h2>
-          <p className="text-xs text-gray-500 mb-5 border-b border-gray-800/50 pb-3">Select a player to view attendance, ratings, weekly KPI graphs, and match breakdown.</p>
+          <h2 className="text-2xl font-bold mb-1 text-gray-100 uppercase tracking-wider">{t('eval.title')}</h2>
+          <p className="text-xs text-gray-500 mb-5 border-b border-gray-800/50 pb-3">{t('eval.hint')}</p>
           {loading ? (
-            <CardGridSkeleton count={5} label="Loading players" />
+            <CardGridSkeleton count={5} label={t('state.loading')} />
           ) : loadError ? (
-            <LoadError what="player evaluations" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+            <LoadError what={t('eval.title')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
           ) : playersOnly.length === 0 ? (
-            <p className="text-gray-500 italic py-10 text-center">No active players found for {activeTeam}.</p>
+            <p className="text-gray-500 italic py-10 text-center">{t('eval.empty', { team: activeTeam })}</p>
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
               {playersOnly.map((player) => (
@@ -234,13 +236,13 @@ export default function EvaluationPage() {
                     <p className="text-accent text-xs font-bold uppercase tracking-widest mt-1">{selectedPlayer.role}</p>
                     <p className="text-gray-300 text-sm mt-1">Signature Hero: <span className="text-white font-bold">{selectedPlayer.main_hero || '—'}</span></p>
                     <Link href={playerPath(selectedPlayer.id, selectedPlayer.ign)} className="mt-2 inline-flex min-h-9 items-center text-xs font-black uppercase tracking-widest text-accent hover:underline">
-                      Full player profile →
+                      {t('eval.fullProfile')} →
                     </Link>
                   </div>
                 </div>
                 <button type="button" onClick={() => setSelectedPlayer(null)} aria-label="Close player details"
                   className="flex min-h-11 shrink-0 items-center rounded-full bg-gray-800/80 px-4 text-xs font-bold uppercase text-white transition-colors hover:bg-gray-700">
-                  <span className="hidden sm:inline">Close&nbsp;</span>✕
+                  <span className="hidden sm:inline">{t('eval.close')}&nbsp;</span>✕
                 </button>
               </div>
 
@@ -250,13 +252,13 @@ export default function EvaluationPage() {
                 <div className="relative z-10">
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
                     <div className="bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
-                      <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest">Attendance</h4>
+                      <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest">{t('eval.attendance')}</h4>
                       <Ring value={summary.attendanceRate} size={96} />
                       <p className="text-xs text-gray-500 mt-3">{summary.attended} / {totalTeamMatches} matches</p>
                     </div>
 
                     <div className="bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center text-center shadow-lg">
-                      <h4 className="text-gray-400 text-xs font-bold mb-2 uppercase tracking-widest">Matches Played</h4>
+                      <h4 className="text-gray-400 text-xs font-bold mb-2 uppercase tracking-widest">{t('eval.matchesPlayed')}</h4>
                       <p className="text-5xl sm:text-6xl font-black text-white drop-shadow-md">{summary.played}</p>
                       <div className="flex gap-2 mt-3 text-[10px] font-bold uppercase">
                         <span className="px-2 py-0.5 rounded bg-yellow-900/40 text-yellow-400">{summary.benched} benched</span>
@@ -265,7 +267,7 @@ export default function EvaluationPage() {
                     </div>
 
                     <div className={`col-span-2 lg:col-span-1 p-4 sm:p-6 rounded-xl border flex flex-col items-center justify-center text-center shadow-lg backdrop-blur ${overallStatus?.bg || 'border-gray-700 bg-gray-900/40'}`}>
-                      <h4 className="text-gray-300 text-xs font-bold mb-2 uppercase tracking-widest">Overall Evaluation</h4>
+                      <h4 className="text-gray-300 text-xs font-bold mb-2 uppercase tracking-widest">{t('eval.overall')}</h4>
                       {overallStatus ? (
                         <>
                           <p className={`text-5xl font-black drop-shadow-md ${overallStatus.color}`}>
@@ -278,14 +280,14 @@ export default function EvaluationPage() {
                         </>
                       ) : (
                         <>
-                          <p className="text-xl font-black text-gray-300">Not rated yet</p>
-                          <p className="mt-2 text-xs text-gray-400">A coach must score all six categories in a completed match.</p>
+                          <p className="text-xl font-black text-gray-300">{t('eval.notRated')}</p>
+                          <p className="mt-2 text-xs text-gray-400">{t('eval.notRatedHint')}</p>
                         </>
                       )}
                     </div>
 
                     <div className="col-span-2 lg:col-span-1 bg-[#121212]/80 backdrop-blur p-4 sm:p-6 rounded-xl border border-gray-800 flex flex-col justify-center items-center shadow-lg">
-                      <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest text-center">Total K / D / A</h4>
+                      <h4 className="text-gray-400 text-xs font-bold mb-3 uppercase tracking-widest text-center">{t('eval.kda')}</h4>
                       <div className="flex gap-4 text-center">
                         <div><p className="text-3xl font-black text-green-400">{summary.totalKills}</p><p className="text-[10px] text-gray-500 font-bold">KILLS</p></div>
                         <div><p className="text-3xl font-black text-red-400">{summary.totalDeaths}</p><p className="text-[10px] text-gray-500 font-bold">DEATHS</p></div>
@@ -306,7 +308,7 @@ export default function EvaluationPage() {
                     <div className="mb-5 flex flex-col justify-between gap-2 border-b border-gray-800 pb-4 sm:flex-row sm:items-end">
                       <div>
                         <p className="text-[11px] font-black uppercase tracking-[0.22em] text-accent">Written by approved coaches</p>
-                        <h4 className="mt-1 text-xl font-black uppercase">Weekly Coach Reports</h4>
+                        <h4 className="mt-1 text-xl font-black uppercase">{t('eval.reports')}</h4>
                       </div>
                       <span className="text-xs text-gray-500">Feedback &amp; next-week priorities</span>
                     </div>
@@ -352,7 +354,7 @@ export default function EvaluationPage() {
                   </section>
 
                   <div className="mt-8">
-                    <h4 className="text-xl font-black mb-4 uppercase border-b border-gray-800/50 pb-2 text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-400 tracking-widest">Match-by-Match Breakdown</h4>
+                    <h4 className="text-xl font-black mb-4 uppercase border-b border-gray-800/50 pb-2 text-transparent bg-clip-text bg-gradient-to-r from-gray-100 to-gray-400 tracking-widest">{t('eval.breakdown')}</h4>
                     <div className="flex flex-col gap-4">
                       {playerMatches.map((log) => {
                         const matchStatus = log.matchEvaluation === null ? null : getEvaluationStatus(log.matchEvaluation);
@@ -425,7 +427,7 @@ export default function EvaluationPage() {
         {/* Management attendance only */}
         {!loading && staffOnly.length > 0 && (
           <div className="w-full mt-14">
-            <h2 className="text-2xl font-bold mb-1 text-yellow-400 uppercase tracking-wider">★ Management Attendance</h2>
+            <h2 className="text-2xl font-bold mb-1 text-yellow-400 uppercase tracking-wider">★ {t('eval.staffAttendance')}</h2>
             <p className="text-xs text-gray-500 mb-5 border-b border-yellow-900/40 pb-3">Coach and Manager attendance across {totalTeamMatches} completed match{totalTeamMatches === 1 ? '' : 'es'}.</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {staffOnly.map((s) => {

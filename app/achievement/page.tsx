@@ -6,6 +6,7 @@ import RemoteImage from '../../lib/RemoteImage';
 import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
 import { CardGridSkeleton, LoadError } from '../../lib/PageStates';
+import { useT } from '../../lib/i18n';
 
 const CURRENT = '/achievement';
 
@@ -18,6 +19,7 @@ const formatDate = (dateString: string) => {
 };
 
 export default function AchievementsPage() {
+  const t = useT();
   const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam();
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [loading, setLoading] = useState(true);
@@ -48,35 +50,35 @@ export default function AchievementsPage() {
   }).length;
 
   return (
-    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section="Achievement" current={CURRENT}>
+    <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section={t('section.achievement')} current={CURRENT}>
       <section className="w-full">
         <h2 className="mb-6 bg-gradient-to-r from-yellow-400 via-accent to-yellow-400 bg-clip-text text-center text-2xl font-black uppercase tracking-[0.15em] text-transparent drop-shadow-lg sm:text-3xl sm:tracking-[0.25em] md:text-4xl">
-          🏆 Hall of Fame 🏆
+          🏆 {t('ach.hof')} 🏆
         </h2>
 
         {!loading && !loadError && achievements.length > 0 && (
           <div className="mx-auto mb-8 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
             <div className="rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
               <p className="text-2xl font-black text-yellow-400 sm:text-3xl">{achievements.length}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Trophies</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.trophies')}</p>
             </div>
             <div className="rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
               <p className="text-2xl font-black text-yellow-400 sm:text-3xl">{champions}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Titles</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.titles')}</p>
             </div>
             <div className="flex flex-col justify-center rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
               <p className="text-xs font-black leading-6 text-yellow-400 sm:text-sm sm:leading-9">{formatDate(achievements[0].date)}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Latest</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.latest')}</p>
             </div>
           </div>
         )}
 
         {loading ? (
-          <CardGridSkeleton count={3} label="Loading achievements" />
+          <CardGridSkeleton count={3} label={t('state.loading')} />
         ) : loadError ? (
-          <LoadError what="achievements" detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+          <LoadError what={t('section.achievement')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
         ) : achievements.length === 0 ? (
-          <p className="py-16 text-center italic text-gray-500">The legacy of {activeTeam} begins here. No achievements listed yet.</p>
+          <p className="py-16 text-center italic text-gray-500">{t('ach.empty', { team: activeTeam })}</p>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {achievements.map((ach) => (

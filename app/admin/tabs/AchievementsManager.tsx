@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { notify } from '../../../lib/feedback';
 import RemoteImage from '../../../lib/RemoteImage';
+import { ImageUploadField } from '../../../lib/ImageUploadField';
 
 type Props = {
   activeTeam: string;
@@ -69,7 +70,7 @@ export default function AchievementsManager({ activeTeam, achievements, canAchie
 
           <input type="text" placeholder="Tournament Name" value={achTournament} onChange={(e) => setAchTournament(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 outline-none" required />
           <input type="text" placeholder="Venue (e.g. Kuala Lumpur, Online)" value={achVenue} onChange={(e) => setAchVenue(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 outline-none" />
-          <input type="text" placeholder="Achievement Image URL (Optional)" value={achImage} onChange={(e) => setAchImage(e.target.value)} className="min-h-11 bg-[#121212] border border-gray-700 rounded px-3 py-2 outline-none" />
+          <ImageUploadField label="Achievement photo (optional)" value={achImage} onChange={setAchImage} kind="screenshot" folder="achievements" />
           <button type="submit" disabled={submitting} className="min-h-11 disabled:opacity-50 bg-yellow-700 hover:bg-yellow-600 font-bold uppercase py-2 rounded mt-2 text-white">Save Achievement</button>
         </form>
       </div>}

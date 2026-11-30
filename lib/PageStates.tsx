@@ -1,5 +1,7 @@
 'use client';
 
+import { useT } from './i18n';
+
 /** Placeholder cards shown while a team page loads, so the layout does not jump. */
 export function CardGridSkeleton({ count = 6, label = 'Loading' }: { count?: number; label?: string }) {
   return (
@@ -32,15 +34,16 @@ export function ListSkeleton({ rows = 4, label = 'Loading' }: { rows?: number; l
 
 /** Friendly message with a retry button when Supabase cannot be reached. */
 export function LoadError({ what, detail, onRetry }: { what: string; detail?: string; onRetry?: () => void }) {
+  const t = useT();
   return (
     <div role="alert" className="mt-2 w-full rounded-2xl border border-red-900/60 bg-red-950/20 p-6 text-center">
-      <p className="font-bold text-red-200">We couldn’t load {what}.</p>
-      <p className="mt-1 text-sm text-gray-400">Check your connection and try again.</p>
+      <p className="font-bold text-red-200">{t('state.errorTitle', { what })}</p>
+      <p className="mt-1 text-sm text-gray-400">{t('state.errorHint')}</p>
       {detail && <p className="mt-2 break-words text-xs text-gray-600">{detail}</p>}
       {onRetry && (
         <button type="button" onClick={onRetry}
           className="mt-4 min-h-11 rounded-xl border border-red-700 px-6 text-sm font-bold text-red-100 hover:bg-red-900/30">
-          Try again
+          {t('state.retry')}
         </button>
       )}
     </div>
