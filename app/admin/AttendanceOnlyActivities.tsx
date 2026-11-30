@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { confirmDialog } from '../../lib/feedback';
 
 export const ATTENDANCE_ONLY_TYPES = ['Rank', 'MLBB Rising Open (MRO)'] as const;
 export type AttendanceOnlyType = (typeof ATTENDANCE_ONLY_TYPES)[number];
@@ -142,7 +143,7 @@ export default function AttendanceOnlyActivities({ activeTeam, roster, activityT
   }
 
   async function remove(activity: Activity) {
-    if (!canDelete || !window.confirm('Delete this ' + activity.activity_type + ' attendance record?')) return;
+    if (!canDelete || !(await confirmDialog({ title: 'Delete attendance record?', message: 'Delete this ' + activity.activity_type + ' attendance record? This cannot be undone.', danger: true }))) return;
     setSaving(true);
     setError('');
     const { error: deleteError } = await supabase.rpc('remove_attendance_only_activity', {

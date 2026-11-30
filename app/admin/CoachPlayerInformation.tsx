@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import RemoteImage from '../../lib/RemoteImage';
 
 type PlayerInfo = {
   id: number;
@@ -95,9 +96,8 @@ export default function CoachPlayerInformation({ activeTeam, managementRole }: P
             return <article key={player.id} className="min-w-0 self-start overflow-hidden rounded-xl border border-gray-700 bg-[#111]">
               <button type="button" aria-expanded={expanded} onClick={() => setExpandedId(expanded ? null : player.id)}
                 className="flex w-full items-center gap-3 p-4 text-left hover:bg-white/5">
-                {player.image_url ?
-                  <img src={player.image_url} alt="" className="h-12 w-12 shrink-0 rounded-full border border-accent object-cover" /> :
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent bg-accent/15 font-black">{player.ign.charAt(0).toUpperCase()}</span>}
+                <RemoteImage src={player.image_url} alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-full border border-accent object-cover"
+                  fallback={<span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-accent bg-accent/15 font-black">{player.ign.charAt(0).toUpperCase()}</span>} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-black text-white">{player.ign}</span>
                   <span className="block truncate text-xs text-gray-400">{player.full_name || 'No full name set'}</span>

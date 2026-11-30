@@ -1,11 +1,14 @@
-'use client';
-
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
 import { getTeamTheme, themeStyle, TEAM_DIVISIONS } from '../lib/teamTheme';
 import DagHomeNavigation from '../lib/DagHomeNavigation';
+import RemoteImage from '../lib/RemoteImage';
+import { createPublicClient } from '../lib/supabase-public';
+import { teamHref } from '../lib/site';
+
+// Rendered on the server and cached; refreshed at most once a minute,
+// so visitors get a finished page instead of a "Loading..." flash.
+export const revalidate = 60;
 
 type SiteProfile = {
   intro_title: string; intro_body: string;
@@ -37,47 +40,36 @@ const displayDate = (value: string) => {
   return isNaN(d.getTime()) ? value : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 };
 
-export default function DagEsportsHome() {
-  const [profile, setProfile] = useState<SiteProfile>(fallback);
-  const [teamIntros, setTeamIntros] = useState<Record<string, string>>({});
-  const [featured, setFeatured] = useState<Achievement[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notice, setNotice] = useState('');
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      const [site, selections, achievements, intros] = await Promise.all([
-        supabase.from('dag_site_profile').select('intro_title,intro_body,ladies_intro,montrix_intro,owner_name,owner_title,owner_bio,owner_photo_url').eq('id', 1).maybeSingle(),
-        supabase.from('dag_hall_of_fame').select('achievement_id,featured_order').order('featured_order').order('achievement_id'),
-        supabase.from('team_achievements').select('id,team,date,placement,tournament,venue,image_url'),
-        supabase.from('dag_team_introductions').select('team,intro'),
-      ]);
-      if (cancelled) return;
-      if (site.data) setProfile({ ...fallback, ...site.data });
-      if (!intros.error) setTeamIntros(Object.fromEntries((intros.data || []).map(({ team, intro }) => [team, intro])));
-      const selectionsOk = !selections.error && !achievements.error;
-      if (selectionsOk) {
-        const achievementMap = new Map(((achievements.data || []) as Achievement[]).map((item) => [item.id, item]));
-        setFeatured(((selections.data || []) as Featured[]).map((row) => achievementMap.get(row.achievement_id)).filter((row): row is Achievement => !!row));
-      } else {
-        // Before SQL 13 is installed, the public landing remains usable.
-        setNotice('Featured achievements will appear once DAG site setup is complete.');
-      }
-      setLoading(false);
-    }
-    void load();
-    return () => { cancelled = true; };
-  }, []);
-
-  function chooseTeam(team: string) {
-    localStorage.setItem('dag-active-team', team);
-    window.location.assign('/team-performance');
+async function loadHome() {
+  const supabase = createPublicClient();
+  const [site, selections, achievements, intros] = await Promise.all([
+    supabase.from('dag_site_profile').select('intro_title,intro_body,ladies_intro,montrix_intro,owner_name,owner_title,owner_bio,owner_photo_url').eq('id', 1).maybeSingle(),
+    supabase.from('dag_hall_of_fame').select('achievement_id,featured_order').order('featured_order').order('achievement_id'),
+    supabase.from('team_achievements').select('id,team,date,placement,tournament,venue,image_url'),
+    supabase.from('dag_team_introductions').select('team,intro'),
+  ]);
+  const profile: SiteProfile = { ...fallback, ...(site.data || {}) };
+  const teamIntros: Record<string, string> = intros.error ? {} : Object.fromEntries((intros.data || []).map(({ team, intro }) => [team, intro]));
+  let featured: Achievement[] = [];
+  let notice = '';
+  if (!selections.error && !achievements.error) {
+    const achievementMap = new Map(((achievements.data || []) as Achievement[]).map((item) => [item.id, item]));
+    featured = ((selections.data || []) as Featured[]).map((row) => achievementMap.get(row.achievement_id)).filter((row): row is Achievement => !!row);
+  } else {
+    // Before SQL 13 is installed, the public landing remains usable.
+    notice = 'Featured achievements will appear once DAG site setup is complete.';
   }
+  return { profile, teamIntros, featured, notice };
+}
+
+export default async function DagEsportsHome() {
+  const { profile, teamIntros, featured, notice } = await loadHome();
+  const year = new Date().getFullYear();
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#090808] text-white">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_top,rgba(235,49,41,0.23),transparent_63%)]" />
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 md:pt-16">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 md:pt-16">
         <section aria-labelledby="dag-title" className="relative overflow-hidden rounded-[2rem] border border-red-500/30 bg-gradient-to-b from-[#291111] via-[#171010] to-[#0e0b0b] px-5 py-10 text-center shadow-[0_28px_100px_rgba(0,0,0,0.4)] sm:px-10 md:py-16">
           <div className="pointer-events-none absolute -right-16 -top-20 h-80 w-80 rounded-full bg-red-600/10 blur-[95px]" />
           <div className="relative mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full border border-red-300/30 bg-black/30 p-3 shadow-[0_0_60px_rgba(235,63,51,0.20)] sm:h-40 sm:w-40">
@@ -85,7 +77,7 @@ export default function DagEsportsHome() {
               className="h-full w-full rounded-full object-contain" priority />
           </div>
           <p className="text-xs font-black uppercase tracking-[0.45em] text-red-300">De Ant Gaming</p>
-          <h1 id="dag-title" className="mt-3 text-4xl font-black uppercase tracking-tight sm:text-6xl md:text-7xl">DAG <span className="text-red-400">Esports</span></h1>
+          <h1 id="dag-title" className="mt-3 text-[2.6rem] leading-none font-black uppercase tracking-tight sm:text-6xl md:text-7xl">DAG <span className="text-red-400">Esports</span></h1>
           <h2 className="mt-5 text-xl font-black text-white sm:text-2xl">{profile.intro_title}</h2>
           <p className="mx-auto mt-3 max-w-3xl whitespace-pre-line text-sm leading-7 text-gray-300 sm:text-base">{profile.intro_body}</p>
           <div className="mt-7 flex flex-wrap justify-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400">
@@ -101,10 +93,10 @@ export default function DagEsportsHome() {
           <h2 className="mt-2 text-2xl font-black uppercase sm:text-3xl">Meet the Owner</h2>
           <div className="mt-6 flex flex-col items-center gap-6 md:flex-row md:items-start">
             <div className="flex h-48 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-950/70 to-black/60">
-              {profile.owner_photo_url
-                ? <Image src={profile.owner_photo_url} width={200} height={220} unoptimized alt={profile.owner_name ? profile.owner_name + ' — DAG Esports owner' : 'DAG Esports owner'}
-                    className="h-full w-full object-cover" />
-                : <span className="text-center text-5xl text-red-300/65" aria-label="Owner portrait pending">✦</span>}
+              <RemoteImage src={profile.owner_photo_url} width={200} height={220}
+                alt={profile.owner_name ? profile.owner_name + ' — DAG Esports owner' : 'DAG Esports owner'}
+                className="h-full w-full object-cover"
+                fallback={<span className="text-center text-5xl text-red-300/65" aria-label="Owner portrait pending">✦</span>} />
             </div>
             <div className="min-w-0 flex-1 text-center md:text-left">
               <h3 className="text-2xl font-black text-white">{profile.owner_name || 'Owner profile coming soon'}</h3>
@@ -135,17 +127,17 @@ export default function DagEsportsHome() {
                       : team === 'DAG Montrix' ? profile.montrix_intro
                       : teamIntros[team] || fallbackIntros[team] || 'Explore this DAG Esports team.';
                     return (
-                      <button key={team} type="button" onClick={() => chooseTeam(team)}
+                      <Link key={team} href={teamHref('/team-performance', team)}
                         style={themeStyle(team)}
-                        className="group flex min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-4 py-6 text-center transition-all hover:-translate-y-1 hover:border-accent hover:shadow-[0_12px_38px_var(--accent-glow-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                        <div className="flex h-32 w-32 items-center justify-center rounded-full border border-accent/30 bg-black/40 p-2 sm:h-36 sm:w-36">
+                        className="group flex min-h-64 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-4 py-6 text-center transition-all hover:-translate-y-1 hover:border-accent hover:shadow-[0_12px_38px_var(--accent-glow-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-black/40 p-2 sm:h-36 sm:w-36">
                           <Image src={theme.logo} width={150} height={150}
                             alt={team + ' team logo'} className="h-full w-full object-contain" />
                         </div>
                         <h4 className="mt-5 text-lg font-black uppercase tracking-wide text-white">{team}</h4>
                         <p className="mt-2 max-w-xs whitespace-pre-line text-xs leading-5 text-gray-300">{intro}</p>
                         <span className="mt-auto pt-5 text-[11px] font-black uppercase tracking-widest text-accent group-hover:text-white">Explore Team →</span>
-                      </button>
+                      </Link>
                     );
                   })}
                 </div>
@@ -160,8 +152,7 @@ export default function DagEsportsHome() {
             <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl">🏆 DAG Hall of Fame</h2>
             <p className="mt-3 text-sm text-gray-400">Honoring standout achievements from all seven DAG Esports teams.</p>
           </div>
-          {loading ? <p role="status" className="mt-8 text-center text-sm text-gray-400">Loading featured achievements...</p>
-            : featured.length === 0 ? (
+          {featured.length === 0 ? (
               <div className="mt-8 rounded-2xl border border-dashed border-amber-700/40 bg-black/25 p-8 text-center text-sm text-gray-400">
                 Featured achievements will appear here when selected by the organization owner.
                 {notice && <p className="mt-3 text-xs text-gray-500">{notice}</p>}
@@ -170,9 +161,8 @@ export default function DagEsportsHome() {
               <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {featured.map((achievement) => (
                   <article key={achievement.id} className="overflow-hidden rounded-2xl border border-amber-600/30 bg-[#171317]">
-                    {achievement.image_url &&
-                      <Image src={achievement.image_url} alt={achievement.tournament + ' achievement photo'} unoptimized
-                        width={500} height={240} className="h-44 w-full object-cover" />}
+                    <RemoteImage src={achievement.image_url} alt={achievement.tournament + ' achievement photo'}
+                      width={500} height={240} className="h-44 w-full object-cover" />
                     <div className="p-5">
                       <p className="text-[11px] font-black uppercase tracking-widest text-amber-300">{achievement.placement}</p>
                       <h3 className="mt-2 text-lg font-black">{achievement.tournament}</h3>
@@ -186,7 +176,7 @@ export default function DagEsportsHome() {
         </section>
 
         <footer className="mt-16 border-t border-gray-800 pt-7 text-center text-xs text-gray-500">
-          <p>© {new Date().getFullYear()} DAG Esports · De Ant Gaming</p>
+          <p>© {year} DAG Esports · De Ant Gaming</p>
           <Link href="/management" className="mt-3 inline-block text-red-300 hover:underline">Management access</Link>
         </footer>
       </div>

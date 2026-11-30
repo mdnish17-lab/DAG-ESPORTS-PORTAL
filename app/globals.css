@@ -210,3 +210,38 @@ input[type="number"] {
     will-change: auto;
   }
 }
+
+/* ===== Mobile comfort ===== */
+/* iPhone Safari zooms into any form field smaller than 16px; keep fields at 16px on phones. */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* No grey flash when tapping buttons and cards on mobile browsers. */
+a, button, [role="button"], select, summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Keep content clear of the iPhone home bar and notch. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Long IGNs, URLs and tournament names should wrap instead of widening the page. */
+h1, h2, h3, h4, p, li, td, th {
+  overflow-wrap: break-word;
+}
+
+/* Horizontal scroll rows (tabs, chips) without a visible scrollbar on touch screens. */
+.scroll-row {
+  scrollbar-width: none;
+}
+.scroll-row::-webkit-scrollbar {
+  display: none;
+}

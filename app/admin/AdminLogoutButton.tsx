@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { notify } from '../../lib/feedback';
 
 export default function AdminLogoutButton() {
   const [busy, setBusy] = useState(false);
@@ -10,7 +11,7 @@ export default function AdminLogoutButton() {
     setBusy(true);
     const { error } = await supabase.auth.signOut();
     if (error) {
-      alert('Could not log out: ' + error.message);
+      notify('Could not log out: ' + error.message, 'error');
       setBusy(false);
       return;
     }

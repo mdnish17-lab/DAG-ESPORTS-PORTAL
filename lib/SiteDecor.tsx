@@ -59,10 +59,10 @@ export default function SiteDecor() {
         </div>
       )}
 
-      <div aria-hidden className="fixed inset-y-0 left-0 z-[25] w-5 overflow-hidden opacity-20 pointer-events-none select-none sm:w-10 md:w-14 md:opacity-25">
+      <div aria-hidden className="fixed inset-y-0 left-0 z-[25] hidden w-10 overflow-hidden opacity-20 pointer-events-none select-none sm:block md:w-14 md:opacity-25">
         <Column />
       </div>
-      <div aria-hidden className="fixed inset-y-0 right-0 z-[25] w-5 overflow-hidden opacity-20 pointer-events-none select-none sm:w-10 md:w-14 md:opacity-25">
+      <div aria-hidden className="fixed inset-y-0 right-0 z-[25] hidden w-10 overflow-hidden opacity-20 pointer-events-none select-none sm:block md:w-14 md:opacity-25">
         <Column flip />
       </div>
 
