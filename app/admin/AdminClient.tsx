@@ -20,6 +20,7 @@ import { getTeamTheme, themeStyle } from '../../lib/teamTheme';
 import TeamSelector from '../../lib/TeamSelector';
 import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
+import { useSlidingPill } from '../../lib/useSlidingPill';
 import { notify, confirmDialog } from '../../lib/feedback';
 import { confirmLeaveUnsaved, hasUnsavedWork } from '../../lib/unsavedGuard';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -38,6 +39,7 @@ export default function AdminPage() {
   const router = useRouter();
   const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam({ syncUrl: false });
   const [activeTab, setActiveTab] = useState<Tab>('Coach Dashboard');
+  const tabPill = useSlidingPill(activeTab);
   const [managementRole, setManagementRole] = useState('none');
   const canRoster = managementRole === 'owner' || managementRole === 'manager';
   const canMatches = canRoster || managementRole === 'coach';
@@ -280,16 +282,17 @@ export default function AdminPage() {
         </div>
 
         {/* Tabs: one swipeable row on phones, wrapping buttons on large screens. */}
-        <div role="tablist" aria-label="Coaching workspace tabs"
-          className="scroll-row sticky top-0 z-40 -mx-3 mb-6 flex gap-2 overflow-x-auto border-y border-gray-800 bg-[#151015]/95 p-2 backdrop-blur sm:static sm:mx-0 sm:mb-8 sm:rounded-xl sm:border lg:flex-wrap lg:overflow-visible">
+        <div ref={tabPill.containerRef} role="tablist" aria-label="Coaching workspace tabs"
+          className="scroll-row sticky top-0 z-40 -mx-3 mb-6 flex gap-1.5 overflow-x-auto border-y border-gray-800 bg-[#151015]/85 p-2 backdrop-blur-md sm:relative sm:mx-0 sm:mb-8 sm:rounded-xl sm:border lg:flex-wrap lg:overflow-visible">
+          <span aria-hidden="true" className={`${tabPill.pillClass} bg-accent/20 ring-1 ring-accent`} style={tabPill.pillStyle} />
           {TABS.filter((tab) => (tab !== 'Player Evaluation' || canEvaluate) && (tab !== 'Monthly Archives' || canReports)).map((tab) => (
-            <button key={tab} type="button" role="tab" aria-selected={activeTab === tab}
+            <button key={tab} ref={tabPill.itemRef(tab)} type="button" role="tab" aria-selected={activeTab === tab}
               onClick={() => { void goToTab(tab, () => {
                 if (tab === 'Player Evaluation') { setFocusEvalMatchId(null); setEvalOpenVersion((n) => n + 1); }
                 if (tab === 'Weekly Report') setReportFocus(null);
               }); }}
-              className={`flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border px-4 text-center text-xs font-bold uppercase tracking-wide transition-colors ${
-                activeTab === tab ? 'border-accent bg-accent/15 text-accent' : 'border-gray-700 bg-[#100e11] text-gray-400 hover:border-gray-500 hover:text-gray-200'}`}>
+              className={`dag-press relative z-10 flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-4 text-center text-xs font-bold uppercase tracking-wide ${
+                activeTab === tab ? 'text-accent' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}>
               {tab}
             </button>
           ))}

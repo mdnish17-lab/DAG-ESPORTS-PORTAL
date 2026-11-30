@@ -58,7 +58,7 @@ export default function RosterPage() {
     );
     return (
       <article key={player.id}
-        className={`rounded-xl border bg-[#1e1e1e]/90 backdrop-blur transition-all ${expanded ? 'col-span-2 md:col-span-1' : ''} ${
+        className={`dag-card rounded-xl border bg-[#1e1e1e]/90 backdrop-blur ${expanded ? 'col-span-2 md:col-span-1' : ''} ${
           expanded
             ? isStaffCard ? 'border-yellow-500 shadow-[0_0_25px_rgba(234,179,8,0.2)] ring-2 ring-yellow-500/30' : 'border-accent shadow-[0_0_25px_var(--accent-glow-soft)] ring-2 ring-accent/30'
             : isStaffCard ? 'border-yellow-900/60 hover:border-yellow-600' : 'border-gray-800 hover:border-accent'}`}>
@@ -119,7 +119,7 @@ export default function RosterPage() {
             {players.length === 0 ? (
               <p className="py-10 text-center italic text-gray-500">{t('roster.empty', { team: activeTeam })}</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{players.map(renderCard)}</div>
+              <div className="dag-stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{players.map(renderCard)}</div>
             )}
           </section>
 
@@ -127,7 +127,7 @@ export default function RosterPage() {
             <section className="mt-12 w-full">
               <h2 className="mb-1 text-xl font-bold uppercase tracking-widest text-yellow-400 sm:text-2xl">★ {t('roster.staff', { n: staff.length })}</h2>
               <p className="mb-5 border-b border-yellow-900/50 pb-3 text-xs text-gray-500">{t('roster.staffHint')}</p>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{staff.map(renderCard)}</div>
+              <div className="dag-stagger grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">{staff.map(renderCard)}</div>
             </section>
           )}
         </>

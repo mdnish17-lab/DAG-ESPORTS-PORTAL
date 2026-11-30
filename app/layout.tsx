@@ -4,7 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SiteDecor from "../lib/SiteDecor";
 import FeedbackHost from "../lib/feedback";
-import { LangProvider } from "../lib/i18n";
+import NavProgress from "../lib/NavProgress";
 import { siteUrl, SITE_NAME, SITE_DESCRIPTION } from "../lib/site";
 
 const geistSans = Geist({
@@ -58,14 +58,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
+      /* Smooth scrolling for in-page links; Next.js turns it off during page changes. */
+      data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <LangProvider>
-          {children}
-          <SiteDecor />
-          <FeedbackHost />
-        </LangProvider>
+        <NavProgress />
+        {children}
+        <SiteDecor />
+        <FeedbackHost />
       </body>
     </html>
   );

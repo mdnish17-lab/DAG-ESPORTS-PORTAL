@@ -43,11 +43,11 @@ export default function TeamPageShell({ team, onTeamChange, section, current, ba
           <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
           <div className="relative min-w-0">
             <p className="mb-2 text-[10px] uppercase tracking-[0.35em] text-gray-400 sm:text-xs sm:tracking-[0.4em]">De Ant Gaming</p>
-            <h1 className="break-words bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-3xl font-black uppercase leading-tight text-transparent drop-shadow-lg sm:text-5xl md:text-6xl">{team}</h1>
+            <h1 key={team} className="dag-title-sweep break-words bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-3xl font-black uppercase leading-tight text-transparent drop-shadow-lg sm:text-5xl md:text-6xl">{team}</h1>
             <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-gray-300 sm:text-sm">{section}</p>
           </div>
           <Image key={team} src={theme.logo} alt={`${team} logo`} width={190} height={190} priority
-            className="relative h-24 w-24 animate-fadeIn object-contain drop-shadow-2xl sm:h-36 sm:w-36 md:h-[190px] md:w-[190px]" />
+            className="dag-float relative h-24 w-24 object-contain drop-shadow-2xl sm:h-36 sm:w-36 md:h-[190px] md:w-[190px]" />
         </header>
 
         <TeamNavigation current={current} team={team} />

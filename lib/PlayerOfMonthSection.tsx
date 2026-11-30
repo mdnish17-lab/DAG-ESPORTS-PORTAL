@@ -55,7 +55,7 @@ export default async function PlayerOfMonthSection() {
   const others = teamWinners.filter((c) => c.player.id !== winner.player.id);
 
   return (
-    <section id="player-of-the-month" aria-labelledby="potm-title" className="mt-16 scroll-mt-20">
+    <section id="player-of-the-month" aria-labelledby="potm-title" className="dag-reveal mt-16 scroll-mt-24">
       <div className="text-center">
         <p className="text-xs font-black uppercase tracking-[0.25em] text-amber-300">
           {monthName(month)}{soFar ? <> · <T k="potm.soFar" /></> : null}
@@ -65,7 +65,7 @@ export default async function PlayerOfMonthSection() {
       </div>
 
       <Link href={playerPath(winner.player.id, winner.player.ign)} style={themeStyle(winner.player.team)}
-        className="group mx-auto mt-8 flex max-w-2xl flex-col items-center gap-5 rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-950/40 via-[#171213] to-accent-deep/60 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.12)] transition-transform hover:-translate-y-1 sm:flex-row sm:p-8 sm:text-left">
+        className="dag-shine dag-card dag-press group mx-auto mt-8 flex max-w-2xl flex-col items-center gap-5 rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-950/40 via-[#171213] to-accent-deep/60 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.12)] [--accent-glow:rgba(245,158,11,0.4)] sm:flex-row sm:p-8 sm:text-left">
         <Avatar c={winner} size={112} />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-black uppercase tracking-widest text-accent">{winner.player.team} · {winner.player.role}</p>
@@ -85,7 +85,7 @@ export default async function PlayerOfMonthSection() {
           <div className="scroll-row -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:justify-center sm:px-0">
             {others.map((c) => (
               <Link key={c.player.id} href={playerPath(c.player.id, c.player.ign)} style={themeStyle(c.player.team)}
-                className="flex min-w-[220px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-accent/30 bg-[#151113] p-3 hover:border-accent">
+                className="dag-card dag-press flex min-w-[220px] shrink-0 snap-start items-center gap-3 rounded-2xl border border-accent/30 bg-[#151113] p-3 hover:border-accent">
                 <Avatar c={c} size={48} />
                 <div className="min-w-0">
                   <p className="truncate font-black">{c.player.ign}</p>

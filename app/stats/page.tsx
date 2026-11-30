@@ -132,7 +132,7 @@ export default function StatsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="dag-stagger grid grid-cols-3 gap-3">
               <div className="rounded-xl border border-gray-800 bg-[#1a1a1a]/80 p-4 text-center">
                 <p className="text-3xl font-black">{totals.played}</p>
                 <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('stats.played')}</p>
@@ -153,7 +153,7 @@ export default function StatsPage() {
               {records.length === 0 ? <p className="rounded-xl border border-dashed border-gray-700 p-5 text-sm text-gray-400">{t('stats.noMatches')}</p> : (
                 <>
                   {/* Cards on phones */}
-                  <ul className="space-y-2 md:hidden">
+                  <ul className="dag-stagger space-y-2 md:hidden">
                     {records.map((r) => (
                       <li key={r.opponent} className="flex items-center gap-3 rounded-xl border border-gray-800 bg-[#141114]/90 p-3">
                         <div className="min-w-0 flex-1">
@@ -198,7 +198,7 @@ export default function StatsPage() {
               {periodDrafts.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-gray-700 p-5 text-sm text-gray-400">{t('stats.noDrafts')}</p>
               ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="dag-stagger grid grid-cols-1 gap-4 md:grid-cols-2">
                   <HeroTable title={t('stats.ourPicks')} rows={heroes.ourPicks} showPlayers />
                   <HeroTable title={t('stats.pickedVsUs')} hint={t('stats.pickedVsUsHint')} rows={heroes.pickedVsUs} />
                   <HeroTable title={t('stats.ourBans')} rows={heroes.ourBans} />

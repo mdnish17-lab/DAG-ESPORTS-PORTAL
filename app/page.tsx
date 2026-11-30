@@ -69,15 +69,16 @@ export default async function DagEsportsHome() {
   const year = new Date().getFullYear();
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#090808] text-white">
+    <main className="relative min-h-screen overflow-x-clip bg-[#090808] text-white">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_top,rgba(235,49,41,0.23),transparent_63%)]" />
       <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 md:pt-16">
         <section aria-labelledby="dag-title" className="relative overflow-hidden rounded-[2rem] border border-red-500/30 bg-gradient-to-b from-[#291111] via-[#171010] to-[#0e0b0b] px-5 py-10 text-center shadow-[0_28px_100px_rgba(0,0,0,0.4)] sm:px-10 md:py-16">
           <div className="pointer-events-none absolute -right-16 -top-20 h-80 w-80 rounded-full bg-red-600/10 blur-[95px]" />
-          <div className="relative mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full border border-red-300/30 bg-black/30 p-3 shadow-[0_0_60px_rgba(235,63,51,0.20)] sm:h-40 sm:w-40">
+          <div className="dag-float relative mx-auto mb-6 flex h-32 w-32 items-center justify-center rounded-full border border-red-300/30 bg-black/30 p-3 shadow-[0_0_60px_rgba(235,63,51,0.20)] sm:h-40 sm:w-40">
             <Image src="/team-logos/dag-esports.webp" alt="DAG Esports official logo" width={180} height={180}
               className="h-full w-full rounded-full object-contain" priority />
           </div>
+          <div className="dag-stagger">
           <p className="text-xs font-black uppercase tracking-[0.45em] text-red-300">De Ant Gaming</p>
           <h1 id="dag-title" className="mt-3 text-[2.6rem] leading-none font-black uppercase tracking-tight sm:text-6xl md:text-7xl">DAG <span className="text-red-400">Esports</span></h1>
           <h2 className="mt-5 text-xl font-black text-white sm:text-2xl">{profile.intro_title}</h2>
@@ -86,11 +87,12 @@ export default async function DagEsportsHome() {
             <span className="rounded-full border border-white/15 px-4 py-2"><T k="home.sevenTeams" /></span>
             <span className="rounded-full border border-white/15 px-4 py-2"><T k="home.oneOrg" /></span>
           </div>
+          </div>
         </section>
 
         <DagHomeNavigation />
 
-        <section id="about-owner" className="mt-12 scroll-mt-6 rounded-3xl border border-gray-800 bg-[#171313]/90 p-5 sm:p-8">
+        <section id="about-owner" className="dag-reveal mt-12 scroll-mt-24 rounded-3xl border border-gray-800 bg-[#171313]/90 p-5 sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.leadership" /></p>
           <h2 className="mt-2 text-2xl font-black uppercase sm:text-3xl"><T k="nav.meetOwner" /></h2>
           <div className="mt-6 flex flex-col items-center gap-6 md:flex-row md:items-start">
@@ -108,7 +110,7 @@ export default async function DagEsportsHome() {
           </div>
         </section>
 
-        <section id="dag-teams" className="mt-14 scroll-mt-6">
+        <section id="dag-teams" className="mt-14 scroll-mt-24">
           <div className="text-center">
             <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.divisions" /></p>
             <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl"><T k="nav.teamList" /></h2>
@@ -122,7 +124,7 @@ export default async function DagEsportsHome() {
                   <h3 className="text-xl font-black uppercase tracking-wider text-white sm:text-2xl"><T k={`division.${division}` as TKey} /></h3>
                   <span className="ml-auto rounded-full border border-white/15 px-3 py-1 text-xs text-gray-400"><T k="home.teams" vars={{ n: names.length }} /></span>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="dag-reveal grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {names.map((team) => {
                     const theme = getTeamTheme(team);
                     const intro = team === 'DAG Ladies' ? profile.ladies_intro
@@ -131,10 +133,10 @@ export default async function DagEsportsHome() {
                     return (
                       <Link key={team} href={teamHref('/team-performance', team)}
                         style={themeStyle(team)}
-                        className="group flex min-h-64 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-4 py-6 text-center transition-all hover:-translate-y-1 hover:border-accent hover:shadow-[0_12px_38px_var(--accent-glow-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        className="dag-card dag-press group flex min-h-64 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-4 py-6 text-center hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                         <div className="flex h-28 w-28 items-center justify-center rounded-full border border-accent/30 bg-black/40 p-2 sm:h-36 sm:w-36">
                           <Image src={theme.logo} width={150} height={150}
-                            alt={team + ' team logo'} className="h-full w-full object-contain" />
+                            alt={team + ' team logo'} className="h-full w-full object-contain transition-transform duration-500 ease-out group-hover:rotate-[-4deg] group-hover:scale-110" />
                         </div>
                         <h4 className="mt-5 text-lg font-black uppercase tracking-wide text-white">{team}</h4>
                         <p className="mt-2 max-w-xs whitespace-pre-line text-xs leading-5 text-gray-300">{intro}</p>
@@ -150,7 +152,7 @@ export default async function DagEsportsHome() {
 
         <PlayerOfMonthSection />
 
-        <section id="dag-hall-of-fame" className="mt-16 scroll-mt-6">
+        <section id="dag-hall-of-fame" className="mt-16 scroll-mt-24">
           <div className="text-center">
             <p className="text-xs font-black uppercase tracking-[0.25em] text-amber-300"><T k="home.legacy" /></p>
             <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl">🏆 DAG <T k="nav.hallOfFame" /></h2>
@@ -162,9 +164,9 @@ export default async function DagEsportsHome() {
                 {notice && <p className="mt-3 text-xs text-gray-500">{notice}</p>}
               </div>
             ) : (
-              <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="dag-reveal mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {featured.map((achievement) => (
-                  <article key={achievement.id} className="overflow-hidden rounded-2xl border border-amber-600/30 bg-[#171317]">
+                  <article key={achievement.id} className="dag-card overflow-hidden rounded-2xl border border-amber-600/30 bg-[#171317] [--accent-glow:rgba(245,158,11,0.35)]">
                     <RemoteImage src={achievement.image_url} alt={achievement.tournament + ' achievement photo'}
                       width={500} height={240} className="h-44 w-full object-cover" />
                     <div className="p-5">

@@ -32,7 +32,7 @@ function Column({ flip }: { flip?: boolean }) {
     </div>
   );
   return (
-    <div className="dag-fall flex flex-col" style={{ animation: 'dagFall 60s linear infinite' }}>
+    <div className="dag-fall flex flex-col" style={{ animation: 'dagFall 60s linear infinite', willChange: 'transform' }}>
       {half('a')}
       {half('b')}
     </div>
