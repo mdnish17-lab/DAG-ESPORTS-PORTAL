@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
 export const TEAM_DIVISIONS = {
-  'Men Division': ['DAG Esports', 'DAG Inferyx', 'DAG Ascend', 'DAG Junior'],
+  'Men Division': ['DAG Esports', 'DAG Inferyx', 'DAG Ascend', 'DAG Junior', 'DAG Bornexy'],
   'Ladies Division': ['DAG Ladies', 'DAG Montrix', 'DAG Valkyrie'],
 } as const;
 
@@ -34,6 +34,10 @@ export const TEAM_THEMES: Record<string, TeamTheme> = {
   'DAG Junior': {
     logo: '/team-logos/dag-junior.webp', accent: '#f4b323',
     dark: '#af581b', deep: '#28130b', glow: 'rgba(244,179,35,0.48)', glowSoft: 'rgba(244,179,35,0.20)',
+  },
+  'DAG Bornexy': {
+    logo: '/team-logos/dag-bornexy.webp', accent: '#ffbf24',
+    dark: '#d63225', deep: '#30130d', glow: 'rgba(255,191,36,0.48)', glowSoft: 'rgba(255,191,36,0.20)',
   },
   'DAG Ladies': {
     logo: '/ladies.jpeg', accent: '#c8196b',
