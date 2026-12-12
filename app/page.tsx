@@ -35,6 +35,7 @@ const fallbackIntros: Record<string, string> = {
   'DAG Inferyx': 'Discover DAG Inferyx in the Men Division.',
   'DAG Ascend': 'Discover DAG Ascend in the Men Division.',
   'DAG Junior': 'Discover DAG Junior in the Men Division.',
+  'DAG Bornexy': 'Discover DAG Bornexy in the Men Division.',
   'DAG Valkyrie': 'Discover DAG Valkyrie in the Ladies Division.',
 };
 const displayDate = (value: string) => {
