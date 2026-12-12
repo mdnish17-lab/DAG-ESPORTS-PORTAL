@@ -447,3 +447,32 @@ h1, h2, h3, h4, p, li, td, th {
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .dag-tilt:hover { transform: perspective(900px) rotateX(5deg) rotateY(-8deg) scale(1.02); }
 }
+
+
+/* Management command center: scoped responsive surfaces and accessible navigation. */
+.dag-dashboard-panel {
+  min-width: 0;
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg,#1b1717,#121010);
+  padding: clamp(1rem,2.5vw,1.5rem);
+}
+.dag-nav-link {
+  display:flex;
+  align-items:center;
+  min-width:0;
+  min-height:44px;
+  padding:.65rem .8rem;
+  border:1px solid transparent;
+  border-radius:.75rem;
+  font-size:.875rem;
+  font-weight:600;
+  overflow-wrap:anywhere;
+}
+.dag-nav-link:hover { background:rgba(255,255,255,.06); }
+.dag-nav-link:focus-visible { outline:2px solid #ff8b80; outline-offset:2px; }
+.dag-nav-link[aria-current="page"] { border-color:rgba(239,63,51,.4); background:rgba(239,63,51,.1); }
+@media(max-width:640px) {
+  .dag-dashboard-panel { border-radius:1rem; }
+  .dag-ambient-glow,.dag-background-ring,.dag-background-logo { animation:none; will-change:auto; }
+}

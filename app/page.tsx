@@ -71,7 +71,7 @@ export default async function DagEsportsHome() {
   return (
     <main className="relative min-h-screen overflow-x-clip bg-[#090808] text-white">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_top,rgba(235,49,41,0.23),transparent_63%)]" />
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 md:pt-16">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 md:pt-16">
         <section aria-labelledby="dag-title" className="relative overflow-hidden rounded-[2rem] border border-red-500/30 bg-gradient-to-b from-[#291111] via-[#171010] to-[#0e0b0b] px-5 py-10 text-center shadow-[0_28px_100px_rgba(0,0,0,0.4)] sm:px-10 md:py-16">
           <div className="pointer-events-none absolute -right-16 -top-20 h-80 w-80 rounded-full bg-red-600/10 blur-[95px]" />
           <div className="dag-float relative mx-auto mb-6 w-fit rounded-full p-1.5 shadow-[0_0_60px_rgba(235,63,51,0.25)] [background:conic-gradient(from_180deg,rgba(255,120,100,0.7),rgba(120,20,20,0.2),rgba(255,120,100,0.7))]">
@@ -123,7 +123,7 @@ export default async function DagEsportsHome() {
                   <h3 className="text-xl font-black uppercase tracking-wider text-white sm:text-2xl"><T k={`division.${division}` as TKey} /></h3>
                   <span className="ml-auto rounded-full border border-white/15 px-3 py-1 text-xs text-gray-400"><T k="home.teams" vars={{ n: names.length }} /></span>
                 </div>
-                <div className="dag-reveal grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="dag-reveal grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
                   {names.map((team) => {
                     const intro = team === 'DAG Ladies' ? profile.ladies_intro
                       : team === 'DAG Montrix' ? profile.montrix_intro
@@ -131,11 +131,11 @@ export default async function DagEsportsHome() {
                     return (
                       <Link key={team} href={teamHref('/team-performance', team)}
                         style={themeStyle(team)}
-                        className="dag-card dag-press group flex min-h-64 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-4 py-6 text-center hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        className="dag-card dag-press group flex min-w-0 min-h-52 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-2 py-4 sm:px-4 sm:py-6 text-center hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                         <span className="block transition-transform duration-500 ease-out group-hover:rotate-[-4deg] group-hover:scale-105">
-                          <TeamLogo team={team} size={128} alt={team + ' team logo'} />
+                          <TeamLogo team={team} size={128} fluid className="h-20 w-20 sm:h-32 sm:w-32" alt={team + ' team logo'} />
                         </span>
-                        <h4 className="mt-5 text-lg font-black uppercase tracking-wide text-white">{team}</h4>
+                        <h4 className="mt-3 text-sm font-black uppercase tracking-wide text-white sm:mt-5 sm:text-lg">{team}</h4>
                         <p className="mt-2 line-clamp-3 max-w-xs whitespace-pre-line text-xs leading-5 text-gray-300">{intro}</p>
                         <span className="mt-auto pt-5 text-[11px] font-black uppercase tracking-widest text-accent group-hover:text-white"><T k="home.exploreTeam" /> →</span>
                       </Link>
