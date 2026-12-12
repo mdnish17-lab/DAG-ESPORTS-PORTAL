@@ -13,7 +13,7 @@ export function siteUrl(): string {
 
 export const SITE_NAME = 'DAG Esports';
 export const SITE_DESCRIPTION =
-  'Official DAG Esports (De Ant Gaming) website — seven MLBB teams across the Men and Ladies Divisions, rosters, match results, player evaluations and achievements.';
+  'Official DAG Esports (De Ant Gaming) website — eight MLBB teams across the Men and Ladies Divisions, rosters, match results, player evaluations and achievements.';
 
 /** URL-friendly player address: /player/12-nishikudo (the id keeps it unique). */
 export function playerPath(id: number | string, ign?: string | null): string {
