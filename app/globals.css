@@ -476,3 +476,22 @@ h1, h2, h3, h4, p, li, td, th {
   .dag-dashboard-panel { border-radius:1rem; }
   .dag-ambient-glow,.dag-background-ring,.dag-background-logo { animation:none; will-change:auto; }
 }
+
+
+/* Portal v3 mobile: safe-area aware navigation, compact cards and readable forms. */
+@media (max-width:767px) {
+  .dag-root { min-width:0; padding-bottom:env(safe-area-inset-bottom,0px); }
+  .dag-root:has(.dag-mobile-nav) { padding-bottom:calc(4.5rem + env(safe-area-inset-bottom,0px)); }
+  .dag-mobile-nav { padding-left:max(.25rem,env(safe-area-inset-left,0px)); padding-right:max(.25rem,env(safe-area-inset-right,0px)); padding-bottom:calc(.5rem + env(safe-area-inset-bottom,0px)); }
+  .dag-site-credit { position:static; align-self:flex-end; margin:.5rem 1rem 1rem; font-size:10px; box-shadow:none; backdrop-filter:none; }
+  .dag-public-home section[id] { scroll-margin-top:1rem; }
+  .dag-public-home .dag-reveal, .dag-stagger > *, .dag-float, .dag-shine::after { animation:none; will-change:auto; }
+  .dag-background-ring,.dag-ambient-glow { display:none; }
+  .dag-background-logo { animation:none; will-change:auto; opacity:.035; }
+  .dag-home-nav { backdrop-filter:none; }
+  .dag-dashboard-panel { padding: .875rem; overflow-wrap:anywhere; }
+  .dag-recruitment-form label, .dag-recruitment-form fieldset, .dag-recruitment-form input, .dag-recruitment-form textarea, .dag-recruitment-form select { min-width:0; max-width:100%; }
+  .dag-recruitment-form input[type=file] { overflow:hidden; white-space:nowrap; }
+  .dag-recruitment-form input[type=file]::file-selector-button { margin-inline-end:.5rem; padding:.5rem; border-radius:.5rem; background:#38201e; color:#fff; font-size:.875rem; }
+  .dag-recruitment-form img { max-width:100%; }
+}

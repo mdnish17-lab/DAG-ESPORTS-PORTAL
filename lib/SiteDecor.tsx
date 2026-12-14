@@ -66,7 +66,7 @@ export default function SiteDecor() {
         <Column flip />
       </div>
 
-      <div className="fixed bottom-20 right-2 z-[60] rounded-full border border-white/15 bg-black/85 px-3 py-1 text-[10px] tracking-wide text-gray-200 shadow-lg backdrop-blur pointer-events-none select-none sm:bottom-3 sm:right-4 sm:text-[11px]">
+      <div className="dag-site-credit fixed bottom-20 right-2 z-[60] rounded-full border border-white/15 bg-black/85 px-3 py-1 text-[10px] tracking-wide text-gray-200 shadow-lg backdrop-blur pointer-events-none select-none sm:bottom-3 sm:right-4 sm:text-[11px]">
         Made by <span className="font-bold" style={{ color: 'var(--accent-color, #ef3f33)' }}>NishiKudo</span>
       </div>
     </>

@@ -42,7 +42,7 @@ export default function DagHomeNavigation({ current = 'home' }: { current?: 'hom
 
   return (
     <nav aria-label="DAG Esports organization navigation"
-      className={`${onHome ? 'sticky top-2 z-50' : ''} mt-4 w-full rounded-2xl border border-white/10 bg-[#130e0e]/80 p-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md`}>
+      className={`${onHome ? 'md:sticky md:top-2 md:z-50' : ''} dag-home-nav mt-4 min-w-0 w-full rounded-2xl border border-white/10 bg-[#130e0e]/80 p-1.5 shadow-[0_10px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md`}>
       <div ref={containerRef} className="scroll-row relative flex snap-x items-center gap-1 overflow-x-auto sm:justify-center">
         <span aria-hidden="true" className={`${pillClass} bg-red-500/25 ring-1 ring-red-400/60`} style={pillStyle} />
         {SECTIONS.filter((s) => visible.includes(s.id)).map((s) => (
