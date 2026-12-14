@@ -173,7 +173,7 @@ export default function DagSiteAdminEditor() {
               {fields.map((f) => f.key === 'owner_photo_url' ? (
                 <div key={f.key} className="text-sm font-bold text-gray-200">
                   <ImageUploadField label={f.label.replace(' URL', '')} value={profile.owner_photo_url}
-                    onChange={(url) => setProfile((p) => ({ ...p, owner_photo_url: url }))} kind="photo" folder="site" />
+                    onChange={(url) => setProfile((p) => ({ ...p, owner_photo_url: url }))} kind="portrait" folder="site" />
                 </div>
               ) : (
                 <label key={f.key} className={'block text-sm font-bold text-gray-200 ' + (f.multiline ? 'md:col-span-2' : '')}>
