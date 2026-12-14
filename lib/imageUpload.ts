@@ -5,13 +5,14 @@ import { supabase } from './supabase';
 export const MEDIA_BUCKET = 'dag-media';
 const MAX_BYTES = 2 * 1024 * 1024; // matches the bucket's 2 MB cap (SQL 18)
 
-export type ImageKind = 'photo' | 'screenshot' | 'logo';
+export type ImageKind = 'photo' | 'screenshot' | 'logo' | 'portrait';
 
 // Longest side in pixels. Screenshots stay large enough to read KDA numbers.
 // Photos are saved as JPEG (not WebP) so they also work inside the generated
 // player-card images, whose renderer cannot read WebP.
 const SETTINGS: Record<ImageKind, { max: number; square: boolean; quality: number; jpeg?: boolean }> = {
   photo: { max: 512, square: true, quality: 0.84, jpeg: true },
+  portrait: { max: 1200, square: false, quality: 0.88, jpeg: true },
   logo: { max: 256, square: true, quality: 0.85 },
   screenshot: { max: 1600, square: false, quality: 0.78 },
 };

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "upgrade/**": false,
+      "upgrade/portal-v3": false,
+      "main": true
+    }
+  }
+}

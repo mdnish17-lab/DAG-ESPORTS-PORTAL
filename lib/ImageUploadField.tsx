@@ -11,12 +11,13 @@ type SingleProps = {
   label: string;
   value: string;
   onChange: (url: string) => void;
+  onBusyChange?: (busy: boolean) => void;
   kind: ImageKind;
   folder: string;
 };
 
 /** One image: upload from the phone/computer (auto-compressed) or paste a link. */
-export function ImageUploadField({ label, value, onChange, kind, folder }: SingleProps) {
+export function ImageUploadField({ label, value, onChange, onBusyChange, kind, folder }: SingleProps) {
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export function ImageUploadField({ label, value, onChange, kind, folder }: Singl
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const { url, bytes } = await uploadImage(file, kind, folder);
       onChange(url);
@@ -33,6 +35,7 @@ export function ImageUploadField({ label, value, onChange, kind, folder }: Singl
       notify(err instanceof Error ? err.message : 'Upload failed.', 'error');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
       if (fileRef.current) fileRef.current.value = '';
     }
   }
@@ -42,8 +45,8 @@ export function ImageUploadField({ label, value, onChange, kind, folder }: Singl
       <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500">{label}</span>
       <div className="flex items-center gap-3">
         <RemoteImage src={value} alt="" width={56} height={56}
-          className={`h-14 w-14 shrink-0 border border-gray-700 object-cover ${kind === 'screenshot' ? 'rounded-lg' : 'rounded-full'}`}
-          fallback={<div className={`flex h-14 w-14 shrink-0 items-center justify-center border border-dashed border-gray-700 text-xl text-gray-600 ${kind === 'screenshot' ? 'rounded-lg' : 'rounded-full'}`}>＋</div>} />
+          className={`h-14 w-14 shrink-0 border border-gray-700 ${kind === 'portrait' || kind === 'screenshot' ? 'rounded-lg object-contain' : 'rounded-full object-cover'}`}
+          fallback={<div className={`flex h-14 w-14 shrink-0 items-center justify-center border border-dashed border-gray-700 text-xl text-gray-600 ${kind === 'portrait' || kind === 'screenshot' ? 'rounded-lg' : 'rounded-full'}`}>＋</div>} />
         <div className="flex min-w-0 flex-1 flex-wrap gap-2">
           <input ref={fileRef} id={inputId} type="file" accept="image/*" className="sr-only"
             onChange={(e) => { void handleFile(e.target.files?.[0]); }} />
