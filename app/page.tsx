@@ -167,10 +167,10 @@ export default async function DagEsportsHome() {
           <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.leadership" /></p>
           <h2 className="mt-2 text-2xl font-black uppercase sm:text-3xl"><T k="nav.meetOwner" /></h2>
           <div className="mt-6 flex flex-col items-center gap-6 md:flex-row md:items-start">
-            <div className="flex h-48 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-red-500/30 bg-gradient-to-br from-red-950/70 to-black/60">
-              <RemoteImage src={profile.owner_photo_url} width={200} height={220}
+            <div className="flex aspect-[4/5] w-full max-w-[280px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-red-500/30 bg-[#0e0a0a] sm:max-w-[320px]">
+              <RemoteImage src={profile.owner_photo_url} width={640} height={800}
                 alt={profile.owner_name ? profile.owner_name + ' — DAG Esports owner' : 'DAG Esports owner'}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain object-top" sizes="(max-width: 640px) 280px, 320px"
                 fallback={<span className="text-center text-5xl text-red-300/65" aria-label="Owner portrait pending">✦</span>} />
             </div>
             <div className="min-w-0 flex-1 text-center md:text-left">
