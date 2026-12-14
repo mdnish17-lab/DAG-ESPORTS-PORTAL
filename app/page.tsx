@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { themeStyle, TEAM_DIVISIONS } from '../lib/teamTheme';
 import DagHomeNavigation from '../lib/DagHomeNavigation';
 import RemoteImage from '../lib/RemoteImage';
+import SponsorLogo from '../lib/SponsorLogo';
 import TeamLogo from '../lib/TeamLogo';
 import PlayerOfMonthSection from '../lib/PlayerOfMonthSection';
 import { createPublicClient } from '../lib/supabase-public';
@@ -165,7 +166,7 @@ export default async function DagEsportsHome() {
           <p className="mt-3 text-sm leading-6 text-gray-400">Recognizing the official brands supporting DAG Esports.</p>
           {partners.length ? <div className="mt-8 flex flex-wrap justify-center gap-3 sm:gap-5">
             {partners.map(p => <article key={p.id} className="flex w-[calc(50%-0.5rem)] min-w-0 max-w-[240px] flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-4 sm:w-56 sm:p-6">
-              <div className="flex h-20 w-full items-center justify-center sm:h-24"><RemoteImage src={p.logo_url} alt={p.name + ' logo'} width={320} height={160} className="max-h-full w-full object-contain" fallback={<span className="break-words text-xl font-black text-white">{p.name}</span>}/></div>
+              <SponsorLogo name={p.name} src={p.logo_url}/>
               <h3 className="mt-4 break-words text-sm font-black text-white">{p.name}</h3>
               <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-amber-300">{p.category}</p>
               {p.description && <p className="mt-2 break-words text-xs leading-5 text-gray-400">{p.description}</p>}
