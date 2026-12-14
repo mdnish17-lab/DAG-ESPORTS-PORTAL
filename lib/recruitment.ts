@@ -9,7 +9,7 @@ export const RANK_GROUPS = [
 ];
 export const MLBB_RANKS=RANK_GROUPS.flatMap(g=>g.ranks);
 export const PLAYER_ROLES=['Jungler','Midlaner','Roamer','Goldlaner','Explaner','Flex'];
-export const HERO_PHOTO_LIMIT=3;
+export const HERO_PHOTO_LIMIT=1;
 export const PHOTO_CHAR_LIMIT=140000;
 export function malaysiaToday(){
  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kuala_Lumpur',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());

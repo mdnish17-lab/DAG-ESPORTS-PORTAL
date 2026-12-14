@@ -2,7 +2,7 @@
 import { useRef,useState,type FormEvent } from 'react';
 import { submitRequest } from '../app/join/actions';
 import { TEAM_DIVISIONS } from './teamTheme';
-import { RANK_GROUPS, PLAYER_ROLES, malaysiaToday, ageFromBirthDate, HERO_PHOTO_LIMIT, PHOTO_CHAR_LIMIT } from './recruitment';
+import { RANK_GROUPS, PLAYER_ROLES, malaysiaToday, ageFromBirthDate, PHOTO_CHAR_LIMIT } from './recruitment';
 const input='mt-2 w-full rounded-xl border border-white/15 bg-black/40 p-3 text-white';
 async function preparePhoto(file:File):Promise<string>{
  if(!file.type.startsWith('image/'))throw new Error('Choose an image file.');
@@ -22,21 +22,21 @@ async function preparePhoto(file:File):Promise<string>{
  }finally{URL.revokeObjectURL(url);}
 }
 export default function PortalRequestForm({kind:_,result:_result}:{kind:'recruitment';result?:string}){
- const [dob,setDob]=useState(''),[profile,setProfile]=useState(''),[heroes,setHeroes]=useState<string[]>([]),[busy,setBusy]=useState(false),[processing,setProcessing]=useState(false),[message,setMessage]=useState(''),[success,setSuccess]=useState(false);
+ const [dob,setDob]=useState(''),[profile,setProfile]=useState(''),[hero,setHero]=useState(''),[statistics,setStatistics]=useState(''),[busy,setBusy]=useState(false),[processing,setProcessing]=useState(false),[message,setMessage]=useState(''),[success,setSuccess]=useState(false);
  const locked=useRef(false),photoLock=useRef(false);
  const age=ageFromBirthDate(dob);
- async function images(files:FileList|null,which:'profile'|'heroes'){
+ async function images(files:FileList|null,which:'profile'|'hero'|'statistics'){
   if(!files?.length||photoLock.current||locked.current)return;
   photoLock.current=true;setProcessing(true);setMessage('');
-  try{if(which==='profile')setProfile(await preparePhoto(files[0]));else{const available=HERO_PHOTO_LIMIT-heroes.length;if(files.length>available)throw new Error('Choose up to '+available+' more hero photos.');const next=await Promise.all(Array.from(files).map(preparePhoto));setHeroes(old=>[...old,...next].slice(0,HERO_PHOTO_LIMIT));}}
+  try{const photo=await preparePhoto(files[0]);if(which==='profile')setProfile(photo);else if(which==='hero')setHero(photo);else setStatistics(photo);}
   catch(e){setMessage(e instanceof Error?e.message:'Unable to process images.');}
   finally{photoLock.current=false;setProcessing(false);}
  }
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(locked.current||photoLock.current)return;
-  const form=e.currentTarget,data=new FormData(form);data.set('profile_photo',profile);heroes.forEach(h=>data.append('hero_photo',h));
+  const form=e.currentTarget,data=new FormData(form);data.set('profile_photo',profile);if(hero)data.set('hero_photo',hero);data.set('statistics_photo',statistics);
   locked.current=true;setBusy(true);setMessage('');
-  try{const r=await submitRequest(data);setSuccess(r.ok);setMessage(r.message);if(r.ok){form.reset();setDob('');setProfile('');setHeroes([]);}}
+  try{const r=await submitRequest(data);setSuccess(r.ok);setMessage(r.message);if(r.ok){form.reset();setDob('');setProfile('');setHero('');setStatistics('');}}
   catch{setMessage('Application could not be sent. Please try again.');}
   finally{locked.current=false;setBusy(false);}
  }
@@ -64,7 +64,8 @@ export default function PortalRequestForm({kind:_,result:_result}:{kind:'recruit
    <label>Highest rank (stars)<input className={input} name="highest_stars" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 150"/></label>
   </div>
   <label>Favourite heroes (type hero names)<textarea className={input} name="favourite_heroes" rows={3} placeholder="e.g. Fanny, Chou, Mathilda"/></label>
-  <div><label className="block">Favourite Hero Screenshots from MLBB Account (optional)<input type="file" accept="image/*" multiple disabled={processing||heroes.length>=HERO_PHOTO_LIMIT} className={input} onChange={e=>{void images(e.target.files,'heroes');e.target.value='';}}/></label><p className="mt-1 text-xs text-gray-400">{heroes.length} / {HERO_PHOTO_LIMIT} screenshots. Upload your in-game favourite heroes or hero statistics page. Images are compressed and kept private.</p><div className="mt-3 grid grid-cols-3 gap-2">{heroes.map((h,i)=><div key={i}><img src={h} alt={'MLBB hero screenshot '+(i+1)} className="h-24 w-full rounded-lg object-contain"/><button type="button" onClick={()=>setHeroes(old=>old.filter((_,j)=>j!==i))} className="text-xs text-red-300">Remove</button></div>)}</div></div>
+  <div><label className="block">Favourite Hero Screenshot from MLBB Account (optional)<input type="file" accept="image/*" disabled={processing} className={input} onChange={e=>{void images(e.target.files,'hero');e.target.value='';}}/></label><p className="mt-1 text-xs text-gray-400">Upload your in-game favourite heroes page. One screenshot only; uploading another replaces the previous one.</p>{hero&&<div className="mt-3 flex flex-wrap items-center gap-3"><img src={hero} alt="Favourite Hero Screenshot from MLBB Account preview" className="max-h-64 w-full max-w-sm rounded-xl border border-white/20 object-contain"/><button type="button" onClick={()=>setHero('')} className="text-sm text-red-300">Remove screenshot</button></div>}</div>
+  <div><label className="block">MLBB Account Statistics Screenshot (optional)<input type="file" accept="image/*" disabled={processing} className={input} onChange={e=>{void images(e.target.files,'statistics');e.target.value='';}}/></label><p className="mt-1 text-xs text-gray-400">Upload your in-game Statistics page showing your match history or performance statistics. One screenshot only; uploading another replaces the previous one.</p>{statistics&&<div className="mt-3 flex flex-wrap items-center gap-3"><img src={statistics} alt="MLBB Account Statistics Screenshot preview" className="max-h-64 w-full max-w-sm rounded-xl border border-white/20 object-contain"/><button type="button" onClick={()=>setStatistics('')} className="text-sm text-red-300">Remove screenshot</button></div>}</div>
   <label>Experience and availability<textarea className={input} name="details" rows={5}/></label>
   <label className="flex items-start gap-3 text-sm leading-6 text-gray-300"><input name="consent" value="yes" type="checkbox" required className="mt-1 size-5 shrink-0"/>I agree that DAG may store my contact details, birth date and MLBB account details and screenshots privately to review my application and contact me. Do not upload identity documents, passwords or other sensitive information.</label>
   {age!==null&&age<18&&<label className="flex items-start gap-3 text-sm text-gray-300"><input type="checkbox" name="guardian_consent" value="yes" required className="mt-1 size-5 shrink-0"/>My parent or legal guardian has given permission for this application and the use of these details.</label>}
