@@ -45,11 +45,12 @@ const displayDate = (value: string) => {
 
 async function loadHome() {
   const supabase = createPublicClient();
-  const [site, selections, achievements, intros] = await Promise.all([
+  const [site, selections, achievements, intros, partners] = await Promise.all([
     supabase.from('dag_site_profile').select('intro_title,intro_body,ladies_intro,montrix_intro,owner_name,owner_title,owner_bio,owner_photo_url').eq('id', 1).maybeSingle(),
     supabase.from('dag_hall_of_fame').select('achievement_id,featured_order').order('featured_order').order('achievement_id'),
     supabase.from('team_achievements').select('id,team,date,placement,tournament,venue,image_url'),
     supabase.from('dag_team_introductions').select('team,intro'),
+    supabase.from('dag_partners').select('id,name,category,description,website,logo_url').eq('published',true).order('name'),
   ]);
   const profile: SiteProfile = { ...fallback, ...(site.data || {}) };
   const teamIntros: Record<string, string> = intros.error ? {} : Object.fromEntries((intros.data || []).map(({ team, intro }) => [team, intro]));
@@ -62,18 +63,18 @@ async function loadHome() {
     // Before SQL 13 is installed, the public landing remains usable.
     notice = 'Featured achievements will appear once DAG site setup is complete.';
   }
-  return { profile, teamIntros, featured, notice };
+  return { profile, teamIntros, featured, notice, partners: partners.data || [], partnersUnavailable: !!partners.error };
 }
 
 export default async function DagEsportsHome() {
-  const { profile, teamIntros, featured, notice } = await loadHome();
+  const { profile, teamIntros, featured, notice, partners, partnersUnavailable } = await loadHome();
   const year = new Date().getFullYear();
 
   return (
     <main className="relative min-h-screen overflow-x-clip bg-[#090808] text-white">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_top,rgba(235,49,41,0.23),transparent_63%)]" />
       <div className="relative z-10 mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 sm:pt-10 md:pt-16">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="flex items-center gap-3 font-black tracking-wide"><TeamLogo team="DAG Esports" size={42} priority/> DE ANT GAMING</Link><div className="flex gap-2 text-xs font-bold"><Link href="/partners" className="rounded-lg border border-white/15 px-3 py-3">Partners</Link><Link href="/join" className="rounded-lg bg-red-700 px-4 py-3">Join DAG</Link></div></header>
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><Link href="/" className="flex items-center gap-3 font-black tracking-wide"><TeamLogo team="DAG Esports" size={42} priority/> DE ANT GAMING</Link><div className="flex gap-2 text-xs font-bold"><Link href="#dag-partners" className="rounded-lg border border-white/15 px-3 py-3">Partners</Link><Link href="/join" className="rounded-lg bg-red-700 px-4 py-3">Join DAG</Link></div></header>
         <section aria-labelledby="dag-title" className="relative isolate overflow-hidden rounded-3xl border border-red-500/25 bg-gradient-to-br from-[#301210] via-[#160e0e] to-black p-6 sm:p-10 lg:p-16">
           <div className="pointer-events-none absolute inset-0 -z-10 opacity-30 [background:repeating-linear-gradient(120deg,transparent_0px,transparent_34px,rgba(255,70,40,.12)_35px,transparent_37px)]"/>
           <div className="grid items-center gap-8 lg:grid-cols-[1.3fr_1fr]">
@@ -158,10 +159,21 @@ export default async function DagEsportsHome() {
             )}
         </section>
 
-        <section id="dag-partners" className="mt-16 grid gap-4 rounded-3xl border border-amber-500/20 bg-[#18130e] p-6 sm:p-10 md:grid-cols-2">
-          <div><p className="text-xs font-black uppercase tracking-widest text-amber-300">Our official supporters</p><h2 className="mt-3 text-3xl font-black">Sponsors & Partnerships</h2><p className="mt-3 text-sm leading-6 text-gray-300">Recognizing the official sponsors and partners supporting DAG Esports.</p><Link href="/partners" className="mt-5 inline-block rounded-xl border border-amber-400/40 px-4 py-3 text-sm font-bold text-amber-200">View sponsors & partners →</Link></div>
-          <div className="rounded-2xl border border-white/10 bg-black/30 p-5"><h2 className="text-2xl font-black">Ready to compete?</h2><p className="mt-3 text-sm text-gray-300">Submit your player application and tell us what you bring to the team.</p><Link href="/join" className="mt-5 inline-block rounded-xl bg-red-700 px-4 py-3 text-sm font-bold">Apply now →</Link></div>
+        <section id="dag-partners" aria-labelledby="partners-title" className="mt-16 scroll-mt-24 rounded-3xl border border-amber-500/20 bg-gradient-to-b from-[#1b150e] to-[#100d0d] p-5 text-center sm:p-10">
+          <p className="text-xs font-black uppercase tracking-[.28em] text-amber-300">Proudly supported by</p>
+          <h2 id="partners-title" className="mt-3 text-3xl font-black uppercase sm:text-4xl">Our Sponsors &amp; Partners</h2>
+          <p className="mt-3 text-sm leading-6 text-gray-400">Recognizing the official brands supporting DAG Esports.</p>
+          {partners.length ? <div className="mt-8 flex flex-wrap justify-center gap-3 sm:gap-5">
+            {partners.map(p => <article key={p.id} className="flex w-[calc(50%-0.5rem)] min-w-0 max-w-[240px] flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-4 sm:w-56 sm:p-6">
+              <div className="flex h-20 w-full items-center justify-center sm:h-24"><RemoteImage src={p.logo_url} alt={p.name + ' logo'} width={320} height={160} className="max-h-full w-full object-contain" fallback={<span className="break-words text-xl font-black text-white">{p.name}</span>}/></div>
+              <h3 className="mt-4 break-words text-sm font-black text-white">{p.name}</h3>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-amber-300">{p.category}</p>
+              {p.description && <p className="mt-2 break-words text-xs leading-5 text-gray-400">{p.description}</p>}
+              {p.website?.startsWith('https://') && <a href={p.website} target="_blank" rel="noopener noreferrer" className="mt-auto pt-3 text-xs font-bold text-amber-200 hover:underline">Visit website ↗</a>}
+            </article>)}
+          </div> : <p className="mt-6 text-sm text-gray-400">{partnersUnavailable ? 'Sponsor information is temporarily unavailable.' : 'Official sponsors and partners will be revealed here when announced.'}</p>}
         </section>
+        <section className="mt-8 rounded-3xl border border-red-500/20 bg-[#191212] p-6 text-center sm:p-10"><h2 className="text-2xl font-black">Ready to compete?</h2><p className="mt-3 text-sm text-gray-300">Submit your player application and tell us what you bring to the team.</p><Link href="/join" className="mt-5 inline-block rounded-xl bg-red-700 px-4 py-3 text-sm font-bold">Apply now →</Link></section>
         <section className="mt-12 rounded-2xl border border-white/10 p-5"><h2 className="text-xl font-bold">{profile.intro_title}</h2><p className="mt-3 whitespace-pre-line text-sm leading-7 text-gray-300">{profile.intro_body.replace('DAG Ladies and DAG Montrix','our Men and Ladies Divisions')}</p></section>
         <section id="about-owner" className="dag-reveal mt-12 scroll-mt-24 rounded-3xl border border-gray-800 bg-[#171313]/90 p-5 sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400"><T k="home.leadership" /></p>
