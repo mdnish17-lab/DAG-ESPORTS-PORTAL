@@ -31,24 +31,13 @@ create table public.dag_partners (
   category text not null check (category in ('Sponsor','Partner')),
   description text not null default '' check (char_length(description)<=300),
   website text not null default '' check (char_length(website)<=500 and (website='' or website ~* '^https://[^[:space:]]+$')),
-  logo_url text not null default '' check (char_length(logo_url)<=500 and (logo_url='' or logo_url ~* '^https://[^[:space:]]+ not null default false
-);
-alter table public.dag_partners enable row level security;
-revoke all on public.dag_partners from public,anon,authenticated;
-grant select on public.dag_partners to anon,authenticated;
-grant insert(name,category,description,website,logo_url),update(name,category,description,website,logo_url,published),delete on public.dag_partners to authenticated;
-create policy dag_partners_public_read on public.dag_partners for select to anon,authenticated using (published);
-create policy dag_partners_owner_read on public.dag_partners for select to authenticated using ((select public.is_approved_admin()) and (select public.my_management_role())='owner');
-create policy dag_partners_owner_insert on public.dag_partners for insert to authenticated with check ((select public.is_approved_admin()) and (select public.my_management_role())='owner');
-create policy dag_partners_owner_update on public.dag_partners for update to authenticated using ((select public.is_approved_admin()) and (select public.my_management_role())='owner') with check ((select public.is_approved_admin()) and (select public.my_management_role())='owner');
-create policy dag_partners_owner_delete on public.dag_partners for delete to authenticated using ((select public.is_approved_admin()) and (select public.my_management_role())='owner');
-)),
+  logo_url text not null default '' check (char_length(logo_url)<=500 and (logo_url='' or logo_url ~* '^https://[^[:space:]]+$')),
   published boolean not null default false
 );
 alter table public.dag_partners enable row level security;
 revoke all on public.dag_partners from public,anon,authenticated;
 grant select on public.dag_partners to anon,authenticated;
-grant insert(name,category,description,website),update(name,category,description,website,published),delete on public.dag_partners to authenticated;
+grant insert(name,category,description,website,logo_url),update(name,category,description,website,logo_url,published),delete on public.dag_partners to authenticated;
 create policy dag_partners_public_read on public.dag_partners for select to anon,authenticated using (published);
 create policy dag_partners_owner_read on public.dag_partners for select to authenticated using ((select public.is_approved_admin()) and (select public.my_management_role())='owner');
 create policy dag_partners_owner_insert on public.dag_partners for insert to authenticated with check ((select public.is_approved_admin()) and (select public.my_management_role())='owner');
