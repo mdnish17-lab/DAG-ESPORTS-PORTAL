@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import PortalMobileNav from "../lib/PortalMobileNav";
 import SiteDecor from "../lib/SiteDecor";
 import FeedbackHost from "../lib/feedback";
 import NavProgress from "../lib/NavProgress";
@@ -64,12 +65,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col pb-20 md:pb-0">
         <NavProgress />
         <PwaSetup />
         {children}
         <SiteDecor />
         <FeedbackHost />
+        <PortalMobileNav />
       </body>
     </html>
   );
