@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireDagOwner } from '../../../../lib/require-dag-owner';
 import { createClient } from '../../../../lib/supabase-server';
 import SponsorEditor from './SponsorEditor';
+export const dynamic = 'force-dynamic';
 export default async function SponsorManagement(){
  await requireDagOwner();
  const {data,error}=await (await createClient()).from('dag_partners').select('id,name,category,description,website,logo_url,published').order('name');

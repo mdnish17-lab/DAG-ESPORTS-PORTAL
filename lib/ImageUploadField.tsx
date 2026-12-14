@@ -11,12 +11,13 @@ type SingleProps = {
   label: string;
   value: string;
   onChange: (url: string) => void;
+  onBusyChange?: (busy: boolean) => void;
   kind: ImageKind;
   folder: string;
 };
 
 /** One image: upload from the phone/computer (auto-compressed) or paste a link. */
-export function ImageUploadField({ label, value, onChange, kind, folder }: SingleProps) {
+export function ImageUploadField({ label, value, onChange, onBusyChange, kind, folder }: SingleProps) {
   const inputId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -25,6 +26,7 @@ export function ImageUploadField({ label, value, onChange, kind, folder }: Singl
   async function handleFile(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    onBusyChange?.(true);
     try {
       const { url, bytes } = await uploadImage(file, kind, folder);
       onChange(url);
@@ -33,6 +35,7 @@ export function ImageUploadField({ label, value, onChange, kind, folder }: Singl
       notify(err instanceof Error ? err.message : 'Upload failed.', 'error');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
       if (fileRef.current) fileRef.current.value = '';
     }
   }
