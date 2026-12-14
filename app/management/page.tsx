@@ -12,7 +12,7 @@ export default async function ManagementLanding() {
   const workspaces = [
     { href: '/management/coaches', title: 'Team operations', index: '01', description: 'Roster, matches, player evaluations, weekly goals, monthly reports and achievements.', action: 'Open coach / manager workspace' },
     { href: '/management/account', title: 'Account settings', index: '02', description: 'Manage your own login password and account access.', action: 'Manage account' },
-    ...(isOwner ? [{ href: '/management/owner', title: 'Organization HQ', index: '03', description: 'View organization statistics and owner-only workspaces.', action: 'Open owner HQ' }, { href: '/management/owner/recruitment', title: 'Player Recruitment Inbox', index: '04', description: 'Review private player applications and update their status.', action: 'Open recruitment inbox' }, { href: '/management/owner/sponsors', title: 'Sponsor Management', index: '05', description: 'Add, edit, publish and remove official sponsors and logo images.', action: 'Manage sponsors' }, { href: '/management/admin', title: 'Website administration', index: '06', description: 'Manage organization and team introductions, owner profile and Hall of Fame.', action: 'Open owner workspace' }] : []),
+    ...(isOwner ? [{ href: '/management/owner', title: 'Organization HQ', index: '03', description: 'Organization statistics, player recruitment, sponsor management and website administration.', action: 'Open owner HQ' }] : []),
   ];
   return (
     <main className="min-h-dvh bg-[#0b0909] text-white">
