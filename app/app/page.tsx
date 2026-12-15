@@ -133,7 +133,7 @@ export default function AppAndAlertsPage() {
                 <legend className="text-xs font-black uppercase tracking-widest text-gray-400">Teams</legend>
                 <label className="dag-press mt-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-black/20 px-4 has-[:checked]:border-red-400 has-[:checked]:bg-red-500/10">
                   <input type="checkbox" checked={allTeams} onChange={() => setTeams(allTeams ? [] : ['*'])} className="h-5 w-5 accent-red-500" />
-                  <span className="font-bold">All seven teams</span>
+                  <span className="font-bold">All eight teams</span>
                 </label>
                 {!allTeams && Object.entries(TEAM_DIVISIONS).map(([division, names]) => (
                   <div key={division} className="mt-4">
