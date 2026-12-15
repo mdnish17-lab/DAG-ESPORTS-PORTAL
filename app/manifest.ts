@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'DAG Esports',
     short_name: 'DAG Esports',
-    description: 'DAG Esports (De Ant Gaming): seven MLBB teams, match results, rosters, player evaluations and alerts.',
+    description: 'DAG Esports (De Ant Gaming): eight MLBB teams, match results, rosters, player evaluations and alerts.',
     start_url: '/?source=app',
     scope: '/',
     display: 'standalone',
