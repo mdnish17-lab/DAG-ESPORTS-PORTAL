@@ -495,3 +495,129 @@ h1, h2, h3, h4, p, li, td, th {
   .dag-recruitment-form input[type=file]::file-selector-button { margin-inline-end:.5rem; padding:.5rem; border-radius:.5rem; background:#38201e; color:#fff; font-size:.875rem; }
   .dag-recruitment-form img { max-width:100%; }
 }
+
+/* ===================================================================== */
+/* ===== Front page hero effects (lib/HeroEffects.tsx)              ===== */
+/* ===================================================================== */
+@property --dag-team {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ef442b;
+}
+
+/* Team-colour cycle: one colour property, smoothly blended by the browser. */
+.dag-hero {
+  --dag-team: #ef442b;
+  transition: --dag-team 2s ease;
+  border-color: color-mix(in srgb, var(--dag-team) 35%, transparent);
+}
+.dag-hero-wash {
+  background: radial-gradient(120% 90% at 85% 30%, color-mix(in srgb, var(--dag-team) 34%, transparent), transparent 60%);
+}
+.dag-hero-stripes {
+  background: repeating-linear-gradient(120deg, transparent 0 34px, color-mix(in srgb, var(--dag-team) 22%, transparent) 35px, transparent 37px);
+}
+.dag-hero-line2 { color: var(--dag-team); }
+.dag-hero-logo {
+  border-color: color-mix(in srgb, var(--dag-team) 35%, transparent);
+  box-shadow: 0 0 80px color-mix(in srgb, var(--dag-team) 32%, transparent);
+}
+
+/* Intro pieces (hidden until the intro plays). */
+.dag-hero-slash {
+  position: absolute; left: -30%; top: 46%; z-index: 5; width: 160%; height: 12px;
+  pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, #ff3b2f 30%, #ffd2c8 50%, #ff3b2f 70%, transparent);
+  transform: rotate(-14deg) scaleX(0); transform-origin: 0 50%;
+}
+.dag-hero-ring {
+  position: absolute; inset: 6%; border-radius: 9999px; pointer-events: none; opacity: 0;
+  border: 3px solid var(--dag-team);
+}
+.dag-hero-play .dag-hero-logo > span:last-child { animation: dagSlam 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) backwards; }
+.dag-hero-play .dag-hero-ring { animation: dagShock 0.9s 0.38s ease-out backwards; }
+.dag-hero-play .dag-hero-ring-2 { animation-delay: 0.5s; }
+.dag-hero-play .dag-hero-slash { animation: dagSlash 0.55s 0.25s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+.dag-hero-play { animation: dagShake 0.35s 0.42s; }
+.dag-hero-play .dag-hero-rise,
+.dag-hero-play .dag-hero-stat { animation: dagHeroRise 0.6s 1.05s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.dag-hero-play .dag-hero-rise-2 { animation-delay: 1.15s; }
+.dag-hero-play .dag-hero-stat:nth-child(2) { animation-delay: 1.25s; }
+.dag-hero-play .dag-hero-stat:nth-child(3) { animation-delay: 1.32s; }
+.dag-hero-play .dag-hero-stat:nth-child(4) { animation-delay: 1.39s; }
+@keyframes dagSlam {
+  0% { transform: scale(2.4) rotate(-10deg); opacity: 0; filter: blur(6px); }
+  60% { transform: scale(0.94) rotate(1deg); opacity: 1; filter: none; }
+  100% { transform: none; }
+}
+@keyframes dagShock {
+  0% { transform: scale(0.7); opacity: 0.9; border-width: 6px; }
+  100% { transform: scale(1.55); opacity: 0; border-width: 1px; }
+}
+@keyframes dagSlash {
+  0% { transform: rotate(-14deg) scaleX(0); opacity: 1; }
+  60% { transform: rotate(-14deg) scaleX(1); opacity: 1; }
+  100% { transform: rotate(-14deg) scaleX(1) translateX(40%); opacity: 0; }
+}
+@keyframes dagShake {
+  0%, 100% { transform: none; }
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(3px, -2px); }
+  75% { transform: translate(-2px, 1px); }
+}
+@keyframes dagHeroRise {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+/* Glowing team cards: light running round the border + a shine sweep. */
+@property --dag-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.dag-team-card { position: relative; isolation: isolate; overflow: hidden; }
+.dag-team-card::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from var(--dag-angle), transparent 0 70%, var(--accent-color) 85%, #fff 90%, var(--accent-color) 95%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+.dag-team-card::after {
+  content: ""; position: absolute; top: 0; left: -60%; z-index: -1; width: 40%; height: 100%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--accent-color) 30%, transparent), transparent);
+  transform: skewX(-18deg); opacity: 0; pointer-events: none;
+}
+.dag-team-card:is(:hover, :focus-visible, :active) {
+  border-color: var(--accent-color);
+  box-shadow: 0 14px 40px -10px var(--accent-color), inset 0 0 30px -12px var(--accent-color);
+}
+.dag-team-card:is(:hover, :focus-visible, :active)::before { opacity: 1; animation: dagSpin 2.2s linear infinite; }
+.dag-team-card:is(:hover, :focus-visible, :active)::after { animation: dagSweep 0.9s ease-out; }
+.dag-team-card:is(:hover, :focus-visible, :active) span.rounded-full { box-shadow: 0 0 0 3px var(--accent-color), 0 0 26px var(--accent-color); }
+@keyframes dagSpin { to { --dag-angle: 360deg; } }
+@keyframes dagSweep { 0% { opacity: 1; left: -60%; } 100% { opacity: 0; left: 130%; } }
+
+/* Scroll progress bar (front page). Sits under the page-change loading bar. */
+.dag-scroll-progress {
+  position: fixed; inset: 0 0 auto 0; z-index: 290; height: 3px; pointer-events: none;
+  transform-origin: 0 50%; transform: scaleX(0);
+  background: linear-gradient(90deg, #ef3f33, #ffb199, #ef3f33);
+  box-shadow: 0 0 10px rgba(239, 63, 51, 0.6);
+}
+
+/* Phones: keep the intro, drop the costly blur, simplify the slash. */
+@media (max-width: 767px) {
+  @keyframes dagSlam {
+    0% { transform: scale(2) rotate(-8deg); opacity: 0; }
+    60% { transform: scale(0.95); opacity: 1; }
+    100% { transform: none; }
+  }
+  .dag-hero-slash { height: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dag-hero { transition: none; }
+  .dag-hero-play, .dag-hero-play * { animation: none !important; }
+  .dag-team-card::before, .dag-team-card::after { animation: none !important; }
+}
