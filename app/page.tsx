@@ -4,6 +4,7 @@ import DagHomeNavigation from '../lib/DagHomeNavigation';
 import RemoteImage from '../lib/RemoteImage';
 import SponsorLogo from '../lib/SponsorLogo';
 import TeamLogo from '../lib/TeamLogo';
+import HeroEffects from '../lib/HeroEffects';
 import PlayerOfMonthSection from '../lib/PlayerOfMonthSection';
 import { createPublicClient } from '../lib/supabase-public';
 import { teamHref } from '../lib/site';
@@ -84,18 +85,21 @@ export default async function DagEsportsHome() {
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_top,rgba(235,49,41,0.23),transparent_63%)]" />
       <div className="relative z-10 mx-auto max-w-7xl px-3 pb-8 pt-4 sm:px-6 sm:pt-10 md:pb-24 md:pt-16">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3"><Link href="/" className="flex min-w-0 items-center gap-2 text-sm font-black tracking-wide sm:gap-3 sm:text-base"><TeamLogo team="DAG Esports" size={42} priority/> DE ANT GAMING</Link><div className="flex min-w-0 flex-wrap gap-2 text-xs font-bold">{partners.length > 0 && <Link href="#dag-partners" className="rounded-lg border border-white/15 px-3 py-3">Partners</Link>}<Link href="/join" className="rounded-lg bg-red-700 px-4 py-3">Join DAG</Link></div></header>
-        <section aria-labelledby="dag-title" className="relative isolate overflow-hidden rounded-3xl border border-red-500/25 bg-gradient-to-br from-[#301210] via-[#160e0e] to-black p-4 sm:p-10 lg:p-16">
-          <div className="pointer-events-none absolute inset-0 -z-10 opacity-30 [background:repeating-linear-gradient(120deg,transparent_0px,transparent_34px,rgba(255,70,40,.12)_35px,transparent_37px)]"/>
+        <HeroEffects />
+        <section id="dag-hero" aria-labelledby="dag-title" className="dag-hero relative isolate overflow-hidden rounded-3xl border bg-gradient-to-br from-[#301210] via-[#160e0e] to-black p-4 sm:p-10 lg:p-16">
+          <div aria-hidden="true" className="dag-hero-wash pointer-events-none absolute inset-0 -z-10" />
+          <div aria-hidden="true" className="dag-hero-stripes pointer-events-none absolute inset-0 -z-10 opacity-30" />
+          <span aria-hidden="true" className="dag-hero-slash" />
           <div className="grid min-w-0 items-center gap-5 sm:gap-8 lg:grid-cols-[1.3fr_1fr]">
             <div>
               <p className="text-xs font-black uppercase tracking-[.32em] text-amber-300">DAG Esports / Malaysia</p>
-              <h1 id="dag-title" className="mt-4 text-[clamp(1.9rem,8.5vw,2.5rem)] font-black uppercase leading-[1.02] tracking-tight sm:mt-5 sm:text-6xl lg:text-7xl">Built to compete.<br/><span className="text-red-400">United to win.</span></h1>
-              <p className="mt-5 max-w-xl text-sm leading-7 text-gray-300 sm:text-base">Eight teams. Two divisions. One organization. Explore our Mobile Legends teams, celebrate their progress and be part of the next generation.</p>
-              <div className="mt-5 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3"><Link href="#dag-teams" className="rounded-xl bg-red-700 px-4 py-3 text-center font-bold sm:px-5">Explore teams →</Link><Link href="/join" className="rounded-xl border border-amber-400/40 px-4 py-3 text-center font-bold text-amber-200 sm:px-5">Apply to join</Link></div>
+              <h1 id="dag-title" aria-label="Built to compete. United to win." className="mt-4 text-[clamp(1.9rem,8.5vw,2.5rem)] font-black uppercase leading-[1.02] tracking-tight sm:mt-5 sm:text-6xl lg:text-7xl"><span data-type-line="1" aria-hidden="true">Built to compete.</span><br/><span data-type-line="2" aria-hidden="true" className="dag-hero-line2">United to win.</span></h1>
+              <p className="dag-hero-rise mt-5 max-w-xl text-sm leading-7 text-gray-300 sm:text-base">Eight teams. Two divisions. One organization. Explore our Mobile Legends teams, celebrate their progress and be part of the next generation.</p>
+              <div className="dag-hero-rise dag-hero-rise-2 mt-5 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3"><Link href="#dag-teams" className="rounded-xl bg-red-700 px-4 py-3 text-center font-bold sm:px-5">Explore teams →</Link><Link href="/join" className="rounded-xl border border-amber-400/40 px-4 py-3 text-center font-bold text-amber-200 sm:px-5">Apply to join</Link></div>
             </div>
-            <div className="flex justify-center"><div className="rounded-full border border-red-400/30 bg-black/40 p-3 shadow-[0_0_80px_rgba(220,38,38,.25)]"><TeamLogo team="DAG Esports" size={300} fluid priority className="size-32 ring-0 min-[380px]:size-40 sm:size-56 lg:size-72" alt="DAG Esports official logo"/></div></div>
+            <div className="flex justify-center"><div className="dag-hero-logo relative rounded-full border bg-black/40 p-3"><span aria-hidden="true" className="dag-hero-ring" /><span aria-hidden="true" className="dag-hero-ring dag-hero-ring-2" /><TeamLogo team="DAG Esports" size={300} fluid priority className="size-32 ring-0 min-[380px]:size-40 sm:size-56 lg:size-72" alt="DAG Esports official logo"/></div></div>
           </div>
-          <div className={`mt-5 grid ${heroStats.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1.5 border-t border-white/10 pt-4 sm:mt-9 sm:gap-4 sm:pt-6`}>{heroStats.map(([n,label])=><div key={label} className="min-w-0 rounded-xl bg-black/30 px-1 py-3 text-center sm:p-5 sm:text-left"><p className="text-2xl font-black text-red-300 sm:text-4xl">{n}</p><p className="text-[9px] uppercase text-gray-400 min-[380px]:text-[10px] sm:text-xs sm:tracking-wide">{label}</p></div>)}</div>
+          <div className={`mt-5 grid ${heroStats.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1.5 border-t border-white/10 pt-4 sm:mt-9 sm:gap-4 sm:pt-6`}>{heroStats.map(([n,label])=><div key={label} className="dag-hero-stat min-w-0 rounded-xl bg-black/30 px-1 py-3 text-center sm:p-5 sm:text-left"><p className="text-2xl font-black text-red-300 sm:text-4xl">{n}</p><p className="text-[9px] uppercase text-gray-400 min-[380px]:text-[10px] sm:text-xs sm:tracking-wide">{label}</p></div>)}</div>
         </section>
         <DagHomeNavigation />
 
@@ -121,7 +125,7 @@ export default async function DagEsportsHome() {
                     return (
                       <Link key={team} href={teamHref('/team-performance', team)}
                         style={themeStyle(team)}
-                        className="dag-card dag-press group flex min-w-0 min-h-52 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-2 py-4 sm:px-4 sm:py-6 text-center hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        className="dag-card dag-press dag-team-card group flex min-w-0 min-h-52 sm:min-h-72 flex-col items-center rounded-2xl border border-accent/45 bg-gradient-to-b from-accent-deep/65 to-[#0b0a0f] px-2 py-4 sm:px-4 sm:py-6 text-center hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                         <span className="block transition-transform duration-500 ease-out group-hover:rotate-[-4deg] group-hover:scale-105">
                           <TeamLogo team={team} size={128} fluid className="h-16 w-16 min-[380px]:h-20 min-[380px]:w-20 sm:h-32 sm:w-32" alt={team + ' team logo'} />
                         </span>
