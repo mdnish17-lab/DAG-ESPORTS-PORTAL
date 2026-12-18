@@ -125,6 +125,8 @@
 .dag-apply .upload.pdf{border-style:solid;border-color:#ff7a0055;background:linear-gradient(90deg,#ff3d1f14,transparent)}
 .dag-apply .note{font-size:12px;color:var(--muted);margin:0}
 
+.dag-apply .socials{border-top:1px solid #ffffff12;padding-top:14px}
+.dag-apply .soc-h{margin:0 0 10px}
 .dag-apply details.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--f3);font-size:14px;list-style:none}
 .dag-apply details.more summary::-webkit-details-marker{display:none}
 .dag-apply .review{display:grid;gap:6px;background:#ff7a000a;border:1px solid #ff6a3d22;border-radius:14px;padding:12px 14px}
