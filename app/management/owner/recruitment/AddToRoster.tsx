@@ -35,12 +35,12 @@ export default function AddToRoster({ id, name, asked, draft }: { id: string; na
     finally { lock.current = false; setBusy(false); }
   }
 
-  if (done) return <div className="onroster"><img src={getTeamTheme(done.team).logo} alt="" /><div><b>Added to {done.team}</b><span>as {done.role}</span><a href={teamHref('/roster', done.team)}>Open {done.team} roster →</a></div></div>;
+  if (done) return <div className="onroster"><img src={getTeamTheme(done.team).logo} alt="" /><div><b>Added to {done.team}</b><span>as {done.role} · application deleted</span><a href={teamHref('/roster', done.team)}>Open {done.team} roster →</a></div></div>;
 
   return <div className="addroster">
     <h3><span aria-hidden="true">🛡️</span>Add to a team roster</h3>
-    <p className="hint">Their application details come with them. Check, change anything, then add.</p>
-    <p className="q">Which team will they join?</p>
+    <p className="hint">Their details go to the roster, then this application is <b className="warn">deleted permanently</b> (WhatsApp, Discord, socials, screenshots and resume included). Check and change anything first.</p>
+    <p className="q">Which team will they join? <span className="opt">{draft.team ? '(their tryout team is picked, you can change it)' : ''}</span></p>
     {Object.entries(TEAM_DIVISIONS).map(([div, teams]) => <div key={div}>
       <p className="div">{div}</p>
       <div className="tiles" role="radiogroup" aria-label={div}>{teams.map((t) => <label key={t} className="tile" title={t}>

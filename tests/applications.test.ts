@@ -49,3 +49,15 @@ test('accepted applicants carry their details to the roster', async () => {
   const m = rosterDraftFrom({ kind: 'manager', display_name: 'Kai', staff: { ign: '' }, mlbb_id: '5' });
   assert.equal(m.role, 'Manager'); assert.equal(m.ign, 'Kai'); assert.equal(m.mlbb_id, ''); assert.equal(m.team, '');
 });
+
+test('inbox shows when an application was sent', async () => {
+  const { timeAgo, sentAt } = await import('../lib/recruitmentInbox.ts');
+  const now = new Date('2026-12-18T05:46:00Z');
+  assert.equal(timeAgo('2026-12-18T05:45:40Z', now), 'just now');
+  assert.equal(timeAgo('2026-12-18T05:30:00Z', now), '16 min ago');
+  assert.equal(timeAgo('2026-12-18T03:42:00Z', now), '2 hours ago');
+  assert.equal(timeAgo('2026-12-17T04:00:00Z', now), 'yesterday');
+  assert.equal(timeAgo('2026-12-14T08:20:00Z', now), '4 days ago');
+  assert.equal(timeAgo('2026-11-27T08:20:00Z', now), '3 weeks ago');
+  assert.match(sentAt('2026-12-18T03:42:00Z'), /18 Dec 2026, 11:42\s?am/i);
+});
