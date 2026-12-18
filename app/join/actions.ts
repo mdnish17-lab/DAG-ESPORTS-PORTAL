@@ -126,7 +126,7 @@ export async function submitApplication(form: FormData): Promise<Result> {
       const q_discipline = f('q_discipline'), q_underperform = f('q_underperform'), why = f('why_dag');
       if (![...TEAMS, 'Any team'].includes(team)) return fail('Please choose which team you would prefer to coach.');
       if (!f('ign') || !/^\d{1,20}$/.test(mlbb_id) || !/^\d{1,10}$/.test(server_id) || !has(MLBB_RANKS, rank) || !has(MLBB_RANKS, highest)) return fail('Please complete your MLBB profile.');
-      if (coached === null || !has(YEARS_COACHING, years)) return fail('Please complete your coaching experience.');
+      if (coached === null || (coached && !has(YEARS_COACHING, years))) return fail('Please complete your coaching experience.');
       if (!has(COACH_STYLES, style) || !q_discipline || !q_underperform || !why) return fail('Please answer the coaching approach questions.');
       if (fixed === null || scrims === null || probation === null) return fail('Please answer the commitment questions.');
       const profile_photo = f('profile_photo', 150000), heroes = f('hero_photo', 150000), statistics_photo = f('statistics_photo', 150000);
@@ -134,7 +134,7 @@ export async function submitApplication(form: FormData): Promise<Result> {
       Object.assign(row, {
         team, player_rank: rank, mlbb_id, server_id, achievements: f('achievements'),
         profile_photo, hero_photos: [heroes], statistics_photo,
-        staff: { ign: f('ign'), highest_rank: highest, coached_before: coached, years_coaching: years, teams_coached: f('teams_coached'),
+        staff: { ign: f('ign'), highest_rank: highest, coached_before: coached, years_coaching: coached ? years : '', teams_coached: coached ? f('teams_coached') : '',
           ratings, style, q_discipline, q_underperform, why_dag: why, fixed_schedule: fixed, scrims, probation, portfolio },
       });
     }
