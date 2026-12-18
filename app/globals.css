@@ -557,6 +557,13 @@ h1, h2, h3, h4, p, li, td, th {
 .dag-hero-rail button[aria-current=true] i s { animation: dagRailFill var(--dag-cycle, 3.5s) linear forwards; }
 .dag-hero.paused .dag-hero-rail button[aria-current=true] i s { animation-play-state: paused; }
 @keyframes dagRailFill { to { width: 100%; } }
+/* Phones: the 8 team logos always fit on one row, however narrow the screen. */
+@media (max-width: 639px) {
+  .dag-hero-rail { display: grid; grid-template-columns: repeat(8, minmax(0, 34px)); gap: 5px; width: 100%; justify-content: center; }
+  .dag-hero-rail button { width: 100%; height: auto; aspect-ratio: 1; }
+  .dag-hero-rail i { bottom: -7px; left: 2px; right: 2px; }
+  .dag-hero-rays { animation: none; }
+}
 @media (min-width: 640px) { .dag-hero-rail { gap: 10px; } .dag-hero-rail button { width: 46px; height: 46px; } }
 @media (max-width: 1023px) { .dag-hero > .grid > div:last-child { order: -1; } }
 

@@ -48,7 +48,7 @@ const Opt = () => <span className="opt-l"> (optional)</span>;
 function Choice({ name, options, type = 'radio', required = true, cols, defaultValue, onPick }: {
   name: string; options: readonly (string | [string, ReactNode])[]; type?: 'radio' | 'checkbox'; required?: boolean; cols?: number; defaultValue?: string; onPick?: (v: string) => void;
 }) {
-  return <div className={cols ? 'seg' : 'chips'} style={cols ? { ['--n' as string]: cols } : undefined} data-need-one={type === 'checkbox' && required ? name : undefined}>
+  return <div className={cols ? 'seg seg' + cols : 'chips'} style={cols ? { ['--n' as string]: cols } : undefined} data-need-one={type === 'checkbox' && required ? name : undefined}>
     {options.map((o) => { const [v, label] = typeof o === 'string' ? [o, o] : o; return <label key={v} className="chip"><input type={type} name={name} value={v} required={type === 'radio' && required} defaultChecked={defaultValue === v} onChange={() => onPick?.(v)} /><span>{label}</span></label>; })}
   </div>;
 }
@@ -202,7 +202,7 @@ function Stepper({ steps, kind, submitLabel, seal, summary, dob, footer }: {
       <div className="dots">{steps.map((s, i) => <span key={s.title} className={i < idx ? 'done' : i === idx ? 'now' : ''}>{i < idx ? '✓ ' : ''}{s.title}</span>)}</div>
     </div>
     {steps.map((s, i) => <section key={s.title} ref={(el) => { stepRefs.current[i] = el; }} hidden={i !== idx} className={i === idx ? 'step' : undefined} aria-label={s.title}>
-      <h2><i>{i + 1}</i>{s.title}<span className={'tagx' + (s.tag === 'Optional' ? ' opt' : '')}>{s.tag}</span></h2>
+      <h2><i>{i + 1}</i><span className="tt">{s.title}</span><span className={'tagx' + (s.tag === 'Optional' ? ' opt' : '')}>{s.tag}</span></h2>
       {s.hint && <p className="hint">{s.hint}</p>}
       {i === steps.length - 1 ? <div className="rows">
         {s.body}
@@ -224,7 +224,7 @@ function Stepper({ steps, kind, submitLabel, seal, summary, dob, footer }: {
 
 const sealOf = (text: ReactNode) => <div className="seal"><img src={LOGO} alt="" /><p>{text}</p></div>;
 const phoneOf = (fd: FormData) => { const c = String(fd.get('phone_country') || 'Malaysia') as Country; return prettyPhone(fullPhone(COUNTRIES[c]?.code ?? '60', String(fd.get('phone') || ''))); };
-const listOf = (fd: FormData, k: string) => fd.getAll(k).map(String).map((s) => s.replace(/ \(.*\)$/, '').toLowerCase()).join(', ');
+const listOf = (fd: FormData, k: string) => fd.getAll(k).map(String).map((s) => (k === 'available_times' ? s.replace(/ \(.*\)$/, '').toLowerCase() : s)).join(', ');
 
 /* ---------- player form ---------- */
 
