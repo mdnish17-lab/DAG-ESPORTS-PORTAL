@@ -2,13 +2,13 @@
 // Plain functions only, so the form, the server action and the inbox agree.
 
 export const COUNTRIES = {
-  Malaysia: { flag: '🇲🇾', code: '60', example: '12 345 6789', regionLabel: 'State', town: 'e.g. Shah Alam',
+  Malaysia: { flag: '🇲🇾', code: '60', example: '123456789', regionLabel: 'State', town: 'e.g. Shah Alam',
     regions: ['Johor', 'Kedah', 'Kelantan', 'Kuala Lumpur', 'Labuan', 'Melaka', 'Negeri Sembilan', 'Pahang', 'Penang', 'Perak', 'Perlis', 'Putrajaya', 'Sabah', 'Sarawak', 'Selangor', 'Terengganu'] },
-  Indonesia: { flag: '🇮🇩', code: '62', example: '812 3456 7890', regionLabel: 'Province', town: 'e.g. Bandung',
+  Indonesia: { flag: '🇮🇩', code: '62', example: '81234567890', regionLabel: 'Province', town: 'e.g. Bandung',
     regions: ['Aceh', 'Bali', 'Banten', 'Central Java', 'East Java', 'East Kalimantan', 'Jakarta', 'Lampung', 'North Sulawesi', 'North Sumatra', 'Riau', 'Riau Islands', 'South Kalimantan', 'South Sulawesi', 'South Sumatra', 'West Java', 'West Kalimantan', 'West Sumatra', 'Yogyakarta', 'Other'] },
-  Singapore: { flag: '🇸🇬', code: '65', example: '8123 4567', regionLabel: 'Region', town: 'e.g. Tampines',
+  Singapore: { flag: '🇸🇬', code: '65', example: '81234567', regionLabel: 'Region', town: 'e.g. Tampines',
     regions: ['Central', 'East', 'North', 'North-East', 'West'] },
-  Philippines: { flag: '🇵🇭', code: '63', example: '917 123 4567', regionLabel: 'Region', town: 'e.g. Quezon City',
+  Philippines: { flag: '🇵🇭', code: '63', example: '9171234567', regionLabel: 'Region', town: 'e.g. Quezon City',
     regions: ['Metro Manila', 'Calabarzon', 'Central Luzon', 'Ilocos', 'Cagayan Valley', 'Bicol', 'Western Visayas', 'Central Visayas', 'Eastern Visayas', 'Davao', 'Northern Mindanao', 'Soccsksargen', 'Other'] },
 } as const;
 export type Country = keyof typeof COUNTRIES;
@@ -35,6 +35,13 @@ export const COACH_RATINGS = [
   ['skill_draft', 'Draft, picks and bans'], ['skill_meta', 'Meta knowledge'], ['skill_macro', 'Macro and rotation'],
   ['skill_replay', 'Replay analysis'], ['skill_leadership', 'Communication and leadership'],
 ] as const;
+
+/** Short team code for the team picker: DAG Esports → DAGE, DAG Inferyx → DAGI … */
+export function teamShort(team: string): string {
+  if (team === 'Any team') return 'Any team';
+  const word = team.replace(/^DAG\s+/i, '');
+  return 'DAG' + word.charAt(0).toUpperCase();
+}
 
 export const RESUME_BUCKET = 'application-files';
 export const RESUME_MAX_BYTES = 2 * 1024 * 1024;
