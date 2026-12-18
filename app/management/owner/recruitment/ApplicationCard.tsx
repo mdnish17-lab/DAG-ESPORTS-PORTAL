@@ -63,7 +63,7 @@ export default function ApplicationCard({ r, role = 'owner' }: { r: ApplicationR
     <div className="head">
       <div className="ava" aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</div>
       <div style={{ minWidth: 0 }}><h2>{name}</h2>{sub && <p>{sub}</p>}</div>
-      <span className={'badge' + (r.status === 'pending' ? ' new' : '')}>{isRequestStatus(r.status) ? STATUS_LABELS[r.status] : r.status}</span>
+      <span className={'badge s-' + r.status + (r.status === 'pending' ? ' new' : '')}>{isRequestStatus(r.status) ? STATUS_LABELS[r.status] : r.status}</span>
     </div>
     <p className="meta">{roleLabel} application · {new Date(r.created_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Kuala_Lumpur' })}</p>
     {tags.length > 0 && <div className="tags">{tags}</div>}

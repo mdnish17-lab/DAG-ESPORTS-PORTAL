@@ -120,3 +120,22 @@
 .dag-inbox .tag.roster{background:#16a34a26;color:#86efac;border:1px solid #16a34a55}
 @media (max-width:639px){.dag-inbox .addroster{padding:12px}.dag-inbox .addroster .carry{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.dag-inbox .addroster{animation:none}}
+
+/* Status bar */
+.dag-inbox .statusbar{margin-top:16px;border-top:1px solid #ff6a3d1f;padding-top:14px}
+.dag-inbox .statusbar-l{margin:0 0 8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.dag-inbox .statusbar-l b{color:#fff;letter-spacing:.04em}
+.dag-inbox .statusbar-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.dag-inbox .sbtn2{min-height:46px;border-radius:12px;border:1px solid #ffffff1f;background:#ffffff0a;color:#eee;font-weight:800;font-size:13px;cursor:pointer;transition:transform .15s,border-color .2s,background .2s,box-shadow .2s}
+.dag-inbox .sbtn2:hover:not(:disabled){transform:translateY(-2px)}
+.dag-inbox .sbtn2:disabled{opacity:.6}
+.dag-inbox .sbtn2.st-tryout[aria-pressed=true]{background:#3b82f626;border-color:#60a5fa;color:#bfdbfe;box-shadow:0 0 16px #3b82f644}
+.dag-inbox .sbtn2.st-accepted[aria-pressed=true]{background:#16a34a26;border-color:#4ade80;color:#bbf7d0;box-shadow:0 0 16px #16a34a44}
+.dag-inbox .sbtn2.st-archived[aria-pressed=true]{background:#ffffff1a;border-color:#ffffff55;color:#fff}
+.dag-inbox .sbtn2.st-removed{border-color:#ef444455;color:#fca5a5}
+.dag-inbox .sbtn2.st-removed:hover:not(:disabled){background:#ef44441a;border-color:#ef4444}
+.dag-inbox .statusbar-note{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.dag-inbox .statusbar-done{margin-top:16px;color:#86efac;font-weight:700}
+.dag-inbox .badge.s-tryout{border-color:#60a5fa;color:#bfdbfe;background:#3b82f61a}
+.dag-inbox .badge.s-accepted{border-color:#4ade80;color:#bbf7d0;background:#16a34a1a}
+.dag-inbox .badge.s-archived{color:#a3a3a3}
