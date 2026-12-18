@@ -79,3 +79,44 @@
   .dag-inbox .tabs::-webkit-scrollbar { display: none; }
   .dag-inbox .tabs a { flex: none; }
 }
+
+/* Accepted → add to roster */
+.dag-inbox .addroster{margin-top:16px;border-radius:18px;border:1px solid #ff7a0066;background:radial-gradient(circle at 0 0,#ff3d1f22,transparent 60%),#0d0807;padding:16px;animation:dagiIn .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dagiIn{from{opacity:0;transform:translateY(12px)}}
+.dag-inbox .addroster h3{margin:0;display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;text-transform:uppercase;letter-spacing:.05em}
+.dag-inbox .addroster .hint{margin:4px 0 12px;color:var(--muted);font-size:13px}
+.dag-inbox .addroster .q{font-weight:700;font-size:14px;margin:14px 0 8px}
+.dag-inbox .addroster .div{font-size:10px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;color:var(--f3);margin:8px 0 6px}
+.dag-inbox .addroster .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.dag-inbox .addroster .tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 4px;border-radius:14px;border:1px solid #ffffff1c;background:#0000006b;cursor:pointer;transition:all .2s}
+.dag-inbox .addroster .tile input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.dag-inbox .addroster .tile img{width:46px;height:46px;border-radius:50%;object-fit:cover;filter:grayscale(.6) brightness(.75);transition:all .25s}
+.dag-inbox .addroster .tile b{font-size:12px;font-weight:900;letter-spacing:.06em;color:#cdbfba}
+.dag-inbox .addroster .pref{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;background:var(--f3);color:#1a0500;padding:1px 6px;border-radius:999px;white-space:nowrap}
+.dag-inbox .addroster .tile:has(input:checked){border-color:var(--f2);background:radial-gradient(circle at 50% 0,#ff3d1f40,transparent 70%),#140a08;box-shadow:0 0 22px #ff3d1f44}
+.dag-inbox .addroster .tile:has(input:checked) img{filter:none;box-shadow:0 0 0 2px var(--f2),0 0 16px #ff7a00aa}
+.dag-inbox .addroster .tile:has(input:checked) b{color:#fff}
+.dag-inbox .addroster .tile:has(input:focus-visible){outline:2px solid var(--f2);outline-offset:2px}
+.dag-inbox .addroster .roles{display:flex;flex-wrap:wrap;gap:6px}
+.dag-inbox .addroster .roles label{position:relative}
+.dag-inbox .addroster .roles input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.dag-inbox .addroster .roles span{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #ffffff26;font-weight:600;font-size:14px;transition:all .2s}
+.dag-inbox .addroster .roles input:checked+span{background:linear-gradient(135deg,#ff2e1240,#ff7a0030);border-color:var(--f2);box-shadow:0 0 14px #ff3d1f40;color:#fff}
+.dag-inbox .addroster .roles input:focus-visible+span{outline:2px solid var(--f2);outline-offset:2px}
+.dag-inbox .addroster .carry{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dag-inbox .addroster .carry label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:#00000040;border-radius:12px;padding:8px 10px}
+.dag-inbox .addroster .carry input,.dag-inbox .addroster .carry textarea{display:block;width:100%;margin-top:3px;background:none;border:0;border-bottom:1px dashed #ffffff33;color:#fff;font-weight:700;font-size:14px;padding:3px 0;resize:vertical;color-scheme:dark}
+.dag-inbox .addroster .carry input:focus,.dag-inbox .addroster .carry textarea:focus{outline:0;border-bottom-color:var(--f2)}
+.dag-inbox .addroster .carry .wide{grid-column:1/-1}
+.dag-inbox .addroster .note{font-size:12px;color:var(--muted);margin:10px 0 0}
+.dag-inbox .addroster .err{border:1px solid #ef444466;background:#7f1d1d33;color:#fecaca;border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.dag-inbox .addroster .go{width:100%;margin-top:14px;min-height:52px;border:0;border-radius:14px;background:var(--fire);color:#1a0500;font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 30px #ff3d1f55;transition:transform .15s}
+.dag-inbox .addroster .go:hover{transform:translateY(-2px)}.dag-inbox .addroster .go:disabled{opacity:.6;transform:none}
+.dag-inbox .onroster{margin-top:16px;border-radius:16px;border:1px solid #16a34a66;background:#16a34a14;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.dag-inbox .onroster img{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px #86efac,0 0 16px #16a34a88}
+.dag-inbox .onroster b{display:block;font-weight:900;text-transform:uppercase}
+.dag-inbox .onroster span{display:block;color:var(--muted);font-size:13px}
+.dag-inbox .onroster a{color:var(--f3);font-weight:800;font-size:14px}
+.dag-inbox .tag.roster{background:#16a34a26;color:#86efac;border:1px solid #16a34a55}
+@media (max-width:639px){.dag-inbox .addroster{padding:12px}.dag-inbox .addroster .carry{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.dag-inbox .addroster{animation:none}}

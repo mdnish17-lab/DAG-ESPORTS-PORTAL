@@ -15,7 +15,7 @@ export default async function RecruitmentInbox({searchParams}:{searchParams:Prom
  const requestedPage=Number(params.page);
  const page=Number.isSafeInteger(requestedPage)&&requestedPage>0&&requestedPage<100000?requestedPage:1;
  const db=await createClient();
- let query=db.from('dag_portal_requests').select('id,created_at,kind,status,display_name,real_name,phone,email,birth_date,gender,country,state,town,discord,facebook,instagram,tiktok,threads,occupation,occupation_detail,available_days,available_times,team,player_role,player_rank,highest_stars,favourite_heroes,mlbb_id,server_id,details,achievements,guardian_consent,staff,resume_path',{count:'exact'}).in('kind',[...type.kinds]);
+ let query=db.from('dag_portal_requests').select('id,created_at,kind,status,display_name,real_name,phone,email,birth_date,gender,country,state,town,discord,facebook,instagram,tiktok,threads,occupation,occupation_detail,available_days,available_times,team,player_role,player_rank,highest_stars,favourite_heroes,mlbb_id,server_id,details,achievements,guardian_consent,staff,resume_path,roster_player_id,roster_team',{count:'exact'}).in('kind',[...type.kinds]);
  if(filter==='active')query=query.neq('status','archived');
  else if(filter==='new')query=query.eq('status','pending');
  else if(filter==='reviewed')query=query.in('status',['reviewing','reviewed']);
