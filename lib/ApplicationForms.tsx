@@ -33,7 +33,16 @@ async function preparePhoto(file: File): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// Number boxes: block anything that is not 0-9 before it appears (typing,
+// pasting, autofill), with a clean-up pass as a fallback for odd keyboards.
 const digitsOnly = (e: { currentTarget: HTMLInputElement }) => { const v = e.currentTarget.value.replace(/\D/g, ''); if (v !== e.currentTarget.value) e.currentTarget.value = v; };
+const blockNonDigits = (e: { data?: string | null; nativeEvent: Event; preventDefault: () => void }) => { const d = e.data ?? (e.nativeEvent as InputEvent).data; if (d && /\D/.test(d)) e.preventDefault(); };
+const pasteDigits = (e: { clipboardData: DataTransfer; currentTarget: HTMLInputElement; preventDefault: () => void }) => {
+  const text = e.clipboardData.getData('text'); if (!/\D/.test(text)) return;
+  e.preventDefault(); const el = e.currentTarget, digits = text.replace(/\D/g, ''), a = el.selectionStart ?? el.value.length, b = el.selectionEnd ?? el.value.length;
+  el.value = el.value.slice(0, a) + digits + el.value.slice(b); el.setSelectionRange(a + digits.length, a + digits.length);
+};
+const NUM = { type: 'text', inputMode: 'numeric' as const, pattern: '[0-9]*', autoComplete: 'off', onBeforeInput: blockNonDigits, onInput: digitsOnly, onPaste: pasteDigits };
 const Opt = () => <span className="opt-l"> (optional)</span>;
 
 function Choice({ name, options, type = 'radio', required = true, cols, defaultValue, onPick }: {
@@ -121,7 +130,7 @@ function Contact() {
   const c = COUNTRIES[country];
   return <div className="rows">
     <div className="two">
-      <label className="f">WhatsApp number<div className="pre"><select className="in" name="phone_country" aria-label="Country code" value={cc} onChange={(e) => setCc(e.target.value as Country)}>{COUNTRY_NAMES.map((n) => <option key={n} value={n}>{COUNTRIES[n].flag} +{COUNTRIES[n].code}</option>)}</select><input className="in" name="phone" type="tel" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} autoComplete="tel-national" required placeholder={COUNTRIES[cc].example} /></div></label>
+      <label className="f">WhatsApp number<div className="pre"><select className="in" name="phone_country" aria-label="Country code" value={cc} onChange={(e) => setCc(e.target.value as Country)}>{COUNTRY_NAMES.map((n) => <option key={n} value={n}>{COUNTRIES[n].flag} +{COUNTRIES[n].code}</option>)}</select><input className="in" name="phone" {...NUM} autoComplete="tel-national" required placeholder={COUNTRIES[cc].example} /></div></label>
       <label className="f">Discord username<div className="pre"><span>@</span><input className="in" name="discord" required placeholder="yourname" autoCapitalize="none" /></div></label>
     </div>
     <div className="two">
@@ -225,10 +234,10 @@ function PlayerForm() {
     { title: 'The basics', tag: 'Required', hint: 'Takes about 3 minutes. Have your MLBB profile, favourite heroes and statistics screenshots ready.', body: <Basics nickLabel="In-game name (IGN)" nickName="display_name" nameLabel="Real name" dob={dob} setDob={setDob} /> },
     { title: 'Contact and location', tag: 'Required', hint: 'How management will reach you.', body: <Contact /> },
     { title: 'Your MLBB profile', tag: 'Required', hint: 'Find your ID on your MLBB profile, e.g. 123456789 (1234).', body: <>
-      <div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required placeholder="e.g. 123456789" /></label><label className="f">Server ID<input className="in" name="server_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required placeholder="e.g. 1234" /></label></div>
+      <div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" {...NUM} required placeholder="e.g. 123456789" /></label><label className="f">Server ID<input className="in" name="server_id" {...NUM} required placeholder="e.g. 1234" /></label></div>
       <label className="f">Main role<select className="in" name="player_role" required defaultValue=""><option value="" disabled>Select role</option>{PLAYER_ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
       <TeamPicker q="Which team do you want to play for?" />
-      <div className="two"><RankSelect name="player_rank" label="Current rank" /><label className="f">Highest rank stars<Opt /><input className="in" name="highest_stars" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} placeholder="e.g. 150" /></label></div>
+      <div className="two"><RankSelect name="player_rank" label="Current rank" /><label className="f">Highest rank stars<Opt /><input className="in" name="highest_stars" {...NUM} placeholder="e.g. 150" /></label></div>
       <label className="f">Favourite heroes<Opt /><input className="in" name="favourite_heroes" placeholder="e.g. Fanny, Chou, Mathilda" /></label>
     </> },
     { title: 'Your schedule', tag: 'Required', hint: 'So we can plan scrims around your time.', body: <>
@@ -290,7 +299,7 @@ function StaffForm() {
     ];
     const coach: Step[] = [
       { title: 'MLBB profile', tag: 'Required', body: <>
-        <div className="two"><label className="f">In-game name (IGN)<input className="in" name="ign" required /></label><div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required /></label><label className="f">Server<input className="in" name="server_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required /></label></div></div>
+        <div className="two"><label className="f">In-game name (IGN)<input className="in" name="ign" required /></label><div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" {...NUM} required /></label><label className="f">Server<input className="in" name="server_id" {...NUM} required /></label></div></div>
         <div className="two"><RankSelect name="player_rank" label="Current rank" /><RankSelect name="highest_rank" label="Highest rank" /></div>
       </> },
       { title: 'Coaching experience', tag: 'Required', body: <>
