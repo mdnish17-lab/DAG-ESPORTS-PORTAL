@@ -71,7 +71,7 @@ export default async function PlayerOfMonthSection() {
               <h3 className="text-center text-xl font-black uppercase tracking-wide text-amber-300">{division}</h3>
               {winner ? <>
       <Link href={playerPath(winner.player.id, winner.player.ign)} style={themeStyle(winner.player.team)}
-        className="dag-shine dag-card dag-press group mt-4 flex flex-col items-center gap-5 rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-950/40 via-[#171213] to-accent-deep/60 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.12)] [--accent-glow:rgba(245,158,11,0.4)] xl:flex-row sm:p-8 xl:text-left">
+        className="dag-shine dag-card dag-press group relative mt-4 flex flex-col items-center gap-5 rounded-3xl border border-amber-500/40 bg-gradient-to-br from-amber-950/40 via-[#171213] to-accent-deep/60 p-6 text-center shadow-[0_0_50px_rgba(245,158,11,0.12)] [--accent-glow:rgba(245,158,11,0.4)] xl:flex-row sm:p-8 xl:text-left">
         <Avatar c={winner} size={88} />
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-black uppercase tracking-widest text-accent">{winner.player.team} · {winner.player.role}</p>
@@ -83,6 +83,7 @@ export default async function PlayerOfMonthSection() {
           </div>
           <p className="mt-4 text-[11px] font-black uppercase tracking-widest text-amber-300 group-hover:text-white"><T k="potm.viewProfile" /> →</p>
         </div>
+        <TeamLogo team={winner.player.team} size={96} fluid alt={winner.player.team + ' logo'} className="absolute right-4 top-4 h-14 w-14 transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-105 sm:h-16 sm:w-16 xl:static xl:h-24 xl:w-24" />
       </Link>
 
       {others.length > 0 && (

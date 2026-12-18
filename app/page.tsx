@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { themeStyle, TEAM_DIVISIONS } from '../lib/teamTheme';
+import { themeStyle, TEAM_DIVISIONS, TEAMS as HERO_TEAMS, getTeamTheme } from '../lib/teamTheme';
 import DagHomeNavigation from '../lib/DagHomeNavigation';
 import RemoteImage from '../lib/RemoteImage';
 import SponsorLogo from '../lib/SponsorLogo';
@@ -86,7 +86,7 @@ export default async function DagEsportsHome() {
       <div className="relative z-10 mx-auto max-w-7xl px-3 pb-8 pt-4 sm:px-6 sm:pt-10 md:pb-24 md:pt-16">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3"><Link href="/" className="flex min-w-0 items-center gap-2 text-sm font-black tracking-wide sm:gap-3 sm:text-base"><TeamLogo team="DAG Esports" size={42} priority/> DE ANT GAMING</Link><div className="flex min-w-0 flex-wrap gap-2 text-xs font-bold">{partners.length > 0 && <Link href="#dag-partners" className="rounded-lg border border-white/15 px-3 py-3">Partners</Link>}<Link href="/join" className="rounded-lg bg-red-700 px-4 py-3">Join DAG</Link></div></header>
         <HeroEffects />
-        <section id="dag-hero" aria-labelledby="dag-title" className="dag-hero relative isolate overflow-hidden rounded-3xl border bg-gradient-to-br from-[#301210] via-[#160e0e] to-black p-4 sm:p-10 lg:p-16">
+        <section id="dag-hero" aria-labelledby="dag-title" className="dag-hero relative isolate overflow-hidden rounded-3xl border p-4 sm:p-10 lg:p-16">
           <div aria-hidden="true" className="dag-hero-wash pointer-events-none absolute inset-0 -z-10" />
           <div aria-hidden="true" className="dag-hero-stripes pointer-events-none absolute inset-0 -z-10 opacity-30" />
           <span aria-hidden="true" className="dag-hero-slash" />
@@ -97,7 +97,16 @@ export default async function DagEsportsHome() {
               <p className="dag-hero-rise mt-5 max-w-xl text-sm leading-7 text-gray-300 sm:text-base">Eight teams. Two divisions. One organization. Explore our Mobile Legends teams, celebrate their progress and be part of the next generation.</p>
               <div className="dag-hero-rise dag-hero-rise-2 mt-5 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:mt-7 sm:flex sm:flex-wrap sm:gap-3"><Link href="#dag-teams" className="rounded-xl bg-red-700 px-4 py-3 text-center font-bold sm:px-5">Explore teams →</Link><Link href="/join" className="rounded-xl border border-amber-400/40 px-4 py-3 text-center font-bold text-amber-200 sm:px-5">Apply to join</Link></div>
             </div>
-            <div className="flex justify-center"><div className="dag-hero-logo relative rounded-full border bg-black/40 p-3"><span aria-hidden="true" className="dag-hero-ring" /><span aria-hidden="true" className="dag-hero-ring dag-hero-ring-2" /><TeamLogo team="DAG Esports" size={300} fluid priority className="size-32 ring-0 min-[380px]:size-40 sm:size-56 lg:size-72" alt="DAG Esports official logo"/></div></div>
+            <div className="flex flex-col items-center">
+              <div className="dag-hero-logo relative rounded-full border bg-black/40 p-3"><span aria-hidden="true" className="dag-hero-rays" /><span aria-hidden="true" className="dag-hero-ring" /><span aria-hidden="true" className="dag-hero-ring dag-hero-ring-2" />
+                <div className="dag-hero-stack relative size-32 min-[380px]:size-40 sm:size-56 lg:size-72">
+                  {HERO_TEAMS.map((t, i) => <span key={t} data-hero-logo={i} aria-hidden={i === 0 ? undefined : true} className={'dag-hero-swap' + (i === 0 ? ' is-on' : '')}><TeamLogo team={t} size={300} fluid priority={i === 0} className="h-full w-full ring-0" alt={i === 0 ? 'DAG Esports official logo' : ''}/></span>)}
+                </div>
+                <span aria-hidden="true" className="dag-hero-shock" /><span aria-hidden="true" className="dag-hero-flash" />
+              </div>
+              <p className="dag-hero-team mt-6 text-center" aria-live="polite"><span data-hero-division className="dag-hero-division">Men Division</span><span data-hero-name className="block text-xl font-black uppercase tracking-wider sm:text-3xl">DAG Esports</span></p>
+              <div className="dag-hero-rail mt-4" role="group" aria-label="Show a team">{HERO_TEAMS.map((t, i) => <button key={t} type="button" data-hero-pick={i} aria-label={t} aria-current={i === 0} style={{ ['--c' as string]: getTeamTheme(t).accent }}><TeamLogo team={t} size={44} alt="" className="h-full w-full ring-0" /><i aria-hidden="true"><s /></i></button>)}</div>
+            </div>
           </div>
           <div className={`mt-5 grid ${heroStats.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1.5 border-t border-white/10 pt-4 sm:mt-9 sm:gap-4 sm:pt-6`}>{heroStats.map(([n,label])=><div key={label} className="dag-hero-stat min-w-0 rounded-xl bg-black/30 px-1 py-3 text-center sm:p-5 sm:text-left"><p className="text-2xl font-black text-red-300 sm:text-4xl">{n}</p><p className="text-[9px] uppercase text-gray-400 min-[380px]:text-[10px] sm:text-xs sm:tracking-wide">{label}</p></div>)}</div>
         </section>
