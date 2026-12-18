@@ -39,6 +39,7 @@ export const COACH_RATINGS = [
 /** Short team code for the team picker: DAG Esports → DAGE, DAG Inferyx → DAGI … */
 export function teamShort(team: string): string {
   if (team === 'Any team') return 'Any team';
+  if (team === 'DAG Junior') return 'DAGJr';
   const word = team.replace(/^DAG\s+/i, '');
   return 'DAG' + word.charAt(0).toUpperCase();
 }
