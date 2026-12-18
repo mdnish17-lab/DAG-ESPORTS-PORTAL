@@ -21,7 +21,7 @@ export async function deleteRequest(id:string,confirmed:boolean){
  const {data,error}=await db.from('dag_portal_requests').delete().eq('id',id).in('kind',APPLICATION_KINDS).select('id,resume_path').maybeSingle();
  if(error||!data)return {ok:false as const,message:'Unable to delete application.'};
  if(data.resume_path)await db.storage.from(RESUME_BUCKET).remove([data.resume_path]);
- refresh(id);return {ok:true as const,message:'Application and its uploaded files deleted.'};
+ refresh(id);return {ok:true as const,message:'Application removed permanently.'};
 }
 export async function addToRoster(id:string,d:{team:string;role:string;ign:string;full_name:string;date_of_birth:string;stay:string;mlbb_id:string;mlbb_server:string;main_hero:string;achievements:string}){
  await requireApplicationReviewer();
