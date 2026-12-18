@@ -62,3 +62,20 @@
 .dag-inbox .shotrow a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:70px;border-radius:12px;border:1px solid #ff7a0044;background:#ff7a000d;font-size:12px;font-weight:700;text-align:center}
 .dag-inbox .shotrow a:hover{border-color:var(--f2)}
 .dag-inbox .toast{font-size:12px;color:#86efac;min-height:16px;margin:6px 0 0}
+
+/* ---- Phones only (desktop unchanged) ---- */
+@media (max-width: 639px) {
+  .dag-inbox .card { padding: 14px; border-radius: 18px; }
+  .dag-inbox .head h2 { font-size: 19px; }
+  .dag-inbox .ava { width: 46px; height: 46px; font-size: 18px; border-radius: 13px; }
+  .dag-inbox .head { gap: 10px; }
+  .dag-inbox .head > div:not(.ava) { flex: 1; }
+  .dag-inbox .badge { padding: 4px 8px; font-size: 11px; }
+  .dag-inbox .act small { font-size: 10px; }
+  .dag-inbox .resume em { white-space: nowrap; }
+  .dag-inbox .bar2 { grid-template-columns: minmax(0, 1fr) 72px 18px; gap: 8px; }
+  .dag-inbox .act { min-height: 54px; font-size: 12px; }
+  .dag-inbox .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -12px; padding-right: 12px; }
+  .dag-inbox .tabs::-webkit-scrollbar { display: none; }
+  .dag-inbox .tabs a { flex: none; }
+}
