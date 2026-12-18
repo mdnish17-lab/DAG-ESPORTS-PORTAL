@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLocalNumber, fullPhone, whatsappNumber, whatsappLink, prettyPhone, socialUrl, validDiscord } from '../lib/applications.ts';
+import { teamShort, cleanLocalNumber, fullPhone, whatsappNumber, whatsappLink, prettyPhone, socialUrl, validDiscord } from '../lib/applications.ts';
 
 test('phone numbers from all four countries become clean international numbers', () => {
   assert.equal(fullPhone('60', '012-345 6789'), '+60123456789');
@@ -28,4 +28,12 @@ test('social handles and links become safe profile links', () => {
   assert.equal(socialUrl('instagram', 'two words'), '');
   assert.equal(validDiscord('@ryzen.mlbb'), true);
   assert.equal(validDiscord('a'), false);
+});
+
+test('team short codes', () => {
+  assert.equal(teamShort('DAG Esports'), 'DAGE');
+  assert.equal(teamShort('DAG Inferyx'), 'DAGI');
+  assert.equal(teamShort('DAG Junior'), 'DAGJr');
+  assert.equal(teamShort('DAG Valkyrie'), 'DAGV');
+  assert.equal(teamShort('Any team'), 'Any team');
 });
