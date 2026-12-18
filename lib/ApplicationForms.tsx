@@ -138,9 +138,9 @@ function Contact() {
       <label className="f">{c.regionLabel}<select className="in" name="state" required key={country} defaultValue=""><option value="" disabled>Select {c.regionLabel.toLowerCase()}</option>{c.regions.map((r) => <option key={r}>{r}</option>)}</select></label>
     </div>
     <label className="f">Town / city<input className="in" name="town" required placeholder={c.town} /></label>
-    <details className="more"><summary>+ Add social media <span className="opt-l">&nbsp;(optional)</span></summary>
+    <div className="socials"><p className="f soc-h">Social media <span className="opt-l">(optional, fill in the ones you have)</span></p>
       <div className="two">{([['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['threads', 'Threads']] as const).map(([k, l]) => <label key={k} className="f">{l}<input className="in" name={k} placeholder="@username or profile link" autoCapitalize="none" /></label>)}</div>
-    </details>
+    </div>
   </div>;
 }
 
