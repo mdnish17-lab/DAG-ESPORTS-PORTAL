@@ -116,3 +116,30 @@ export function socialUrl(kind: Social, value: string | null | undefined): strin
 export const validSocial = (kind: Social, value: string) => !value.trim() || !!socialUrl(kind, value);
 
 export const validDiscord = (v: string) => /^[A-Za-z0-9._]{2,32}$/.test(v.replace(/^@+/, ''));
+
+/* ---------- Accepted applicant → team roster ---------- */
+export const ROSTER_ROLES = ['Midlaner', 'Jungler', 'Roamer', 'Goldlaner', 'Explaner', 'Coach', 'Manager'] as const;
+export const ROSTER_TEAMS = ['DAG Esports', 'DAG Inferyx', 'DAG Ascend', 'DAG Junior', 'DAG Bornexy', 'DAG Ladies', 'DAG Montrix', 'DAG Valkyrie'] as const;
+export type RosterDraft = {
+  team: string; role: string; ign: string; full_name: string; date_of_birth: string; stay: string;
+  mlbb_id: string; mlbb_server: string; main_hero: string; achievements: string;
+};
+type AppLike = {
+  kind: string; display_name?: string | null; real_name?: string | null; birth_date?: string | null; town?: string | null; state?: string | null;
+  team?: string | null; player_role?: string | null; mlbb_id?: string | null; server_id?: string | null; favourite_heroes?: string | null;
+  achievements?: string | null; staff?: Record<string, unknown> | null;
+};
+/** Roster details filled in from an application (all editable before adding). */
+export function rosterDraftFrom(a: AppLike): RosterDraft {
+  const staff = a.staff ?? {};
+  const ign = a.kind === 'recruitment' ? a.display_name : (typeof staff.ign === 'string' && staff.ign.trim()) || a.display_name;
+  const role = a.kind === 'coach' ? 'Coach' : a.kind === 'manager' ? 'Manager' : (ROSTER_ROLES as readonly string[]).includes(a.player_role ?? '') ? a.player_role! : '';
+  const team = (ROSTER_TEAMS as readonly string[]).includes(a.team ?? '') ? a.team! : '';
+  return {
+    team, role, ign: (ign ?? '').trim(), full_name: (a.real_name ?? '').trim(), date_of_birth: a.birth_date ?? '',
+    stay: [a.town, a.state].map((v) => (v ?? '').trim()).filter(Boolean).join(', '),
+    mlbb_id: a.kind === 'manager' ? '' : a.mlbb_id ?? '', mlbb_server: a.kind === 'manager' ? '' : a.server_id ?? '',
+    main_hero: a.kind === 'recruitment' ? ((a.favourite_heroes ?? '').split(/[,/\n]/)[0] ?? '').trim().toUpperCase() : '',
+    achievements: (a.achievements ?? '').trim(),
+  };
+}

@@ -37,3 +37,15 @@ test('team short codes', () => {
   assert.equal(teamShort('DAG Valkyrie'), 'DAGV');
   assert.equal(teamShort('Any team'), 'Any team');
 });
+
+test('accepted applicants carry their details to the roster', async () => {
+  const { rosterDraftFrom } = await import('../lib/applications.ts');
+  const p = rosterDraftFrom({ kind: 'recruitment', display_name: 'Ryzen', real_name: 'Muhammad Aiman', birth_date: '2005-03-14', town: 'Shah Alam', state: 'Selangor', team: 'DAG Junior', player_role: 'Midlaner', mlbb_id: '123456789', server_id: '1234', favourite_heroes: 'Valentina, Xavier', achievements: 'Champion' });
+  assert.deepEqual(p, { team: 'DAG Junior', role: 'Midlaner', ign: 'Ryzen', full_name: 'Muhammad Aiman', date_of_birth: '2005-03-14', stay: 'Shah Alam, Selangor', mlbb_id: '123456789', mlbb_server: '1234', main_hero: 'VALENTINA', achievements: 'Champion' });
+  assert.equal(rosterDraftFrom({ kind: 'recruitment', team: 'Any team', player_role: 'Flex' }).team, '');
+  assert.equal(rosterDraftFrom({ kind: 'recruitment', team: 'Any team', player_role: 'Flex' }).role, '');
+  const c = rosterDraftFrom({ kind: 'coach', display_name: 'Nick', staff: { ign: 'Aisy' }, team: 'DAG Ladies', mlbb_id: '9', server_id: '8' });
+  assert.equal(c.role, 'Coach'); assert.equal(c.ign, 'Aisy'); assert.equal(c.team, 'DAG Ladies'); assert.equal(c.mlbb_id, '9');
+  const m = rosterDraftFrom({ kind: 'manager', display_name: 'Kai', staff: { ign: '' }, mlbb_id: '5' });
+  assert.equal(m.role, 'Manager'); assert.equal(m.ign, 'Kai'); assert.equal(m.mlbb_id, ''); assert.equal(m.team, '');
+});

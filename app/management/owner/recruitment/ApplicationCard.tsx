@@ -4,7 +4,9 @@ import type { ReactNode } from 'react';
 import { ageFromBirthDate } from '../../../../lib/recruitment';
 import { STATUS_LABELS, isRequestStatus } from '../../../../lib/recruitmentInbox';
 import { getTeamTheme } from '../../../../lib/teamTheme';
-import { DAYS, MANAGER_RATINGS, COACH_RATINGS, SOCIALS, SOCIAL_KEYS, socialUrl, whatsappLink, prettyPhone } from '../../../../lib/applications';
+import { DAYS, MANAGER_RATINGS, COACH_RATINGS, SOCIALS, SOCIAL_KEYS, socialUrl, whatsappLink, prettyPhone, rosterDraftFrom } from '../../../../lib/applications';
+import { teamHref } from '../../../../lib/site';
+import AddToRoster from './AddToRoster';
 import CopyDiscord from './CopyDiscord';
 import RequestControls from './RequestControls';
 
@@ -15,7 +17,7 @@ export type ApplicationRow = {
   occupation: string | null; occupation_detail: string | null; available_days: string[] | null; available_times: string[] | null;
   team: string | null; player_role: string | null; player_rank: string | null; highest_stars: string | null; favourite_heroes: string | null;
   mlbb_id: string | null; server_id: string | null; details: string | null; achievements: string | null; guardian_consent: boolean | null;
-  staff: Record<string, unknown> | null; resume_path: string | null;
+  staff: Record<string, unknown> | null; resume_path: string | null; roster_player_id?: number | null; roster_team?: string | null;
 };
 
 const base = '/management/owner/recruitment';
@@ -45,6 +47,7 @@ export default function ApplicationCard({ r }: { r: ApplicationRow }) {
   const sub = [isPlayer ? r.real_name : r.display_name !== r.real_name ? r.real_name : '', age !== null ? String(age) : '', r.gender, where].filter(Boolean).join(' · ');
 
   const tags: ReactNode[] = [];
+  if (r.roster_player_id && r.roster_team) tags.push(<span key="onr" className="tag roster">On roster · {r.roster_team}</span>);
   if (!isPlayer) tags.push(<span key="role" className="tag hot">{roleLabel}</span>);
   if (isPlayer && r.player_role) tags.push(<span key="r" className="tag hot">{r.player_role}</span>);
   if (r.player_rank) tags.push(<span key="k" className={'tag' + (isPlayer ? ' hot' : '')}>{r.player_rank}{r.highest_stars ? ' · ' + r.highest_stars + '★' : ''}</span>);
@@ -136,6 +139,8 @@ export default function ApplicationCard({ r }: { r: ApplicationRow }) {
       <Link href={`${base}/${r.id}`}><span aria-hidden="true">📷</span>{isPlayer || isCoach ? 'View all screenshots' : 'View attachments'}</Link>
     </div></div>
 
+    {r.roster_player_id && r.roster_team ? <div className="onroster"><img src={getTeamTheme(r.roster_team).logo} alt="" /><div><b>On roster · {r.roster_team}</b><span>Added from this application</span><a href={teamHref('/roster', r.roster_team)}>Open {r.roster_team} roster →</a></div></div>
+      : r.status === 'accepted' ? <AddToRoster id={r.id} name={name} asked={r.team ?? ''} draft={rosterDraftFrom(r)} /> : null}
     <RequestControls key={r.id + ':' + r.status} id={r.id} name={name} status={r.status} />
   </article>;
 }
