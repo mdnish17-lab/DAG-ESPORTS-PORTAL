@@ -24,8 +24,7 @@ export async function deleteRequest(id:string,confirmed:boolean){
  refresh(id);return {ok:true as const,message:'Application and its uploaded files deleted.'};
 }
 export async function addToRoster(id:string,d:{team:string;role:string;ign:string;full_name:string;date_of_birth:string;stay:string;mlbb_id:string;mlbb_server:string;main_hero:string;achievements:string}){
- const me=await requireApplicationReviewer();
- if(me==='coach')return {ok:false as const,message:'Only a manager or the owner can add people to a roster.'};
+ await requireApplicationReviewer();
  const t=(v:unknown,max=5000)=>String(v??'').trim().slice(0,max);
  if(!validId(id))return {ok:false as const,message:'Invalid application.'};
  if(!(ROSTER_TEAMS as readonly string[]).includes(d.team))return {ok:false as const,message:'Choose the team.'};

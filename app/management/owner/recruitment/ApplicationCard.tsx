@@ -140,7 +140,7 @@ export default function ApplicationCard({ r, role = 'owner' }: { r: ApplicationR
     </div></div>
 
     {r.roster_player_id && r.roster_team ? <div className="onroster"><img src={getTeamTheme(r.roster_team).logo} alt="" /><div><b>On roster · {r.roster_team}</b><span>Added from this application</span><a href={teamHref('/roster', r.roster_team)}>Open {r.roster_team} roster →</a></div></div>
-      : r.status === 'accepted' ? (role === 'coach' ? <p className="meta" style={{ textTransform: 'none', letterSpacing: 0 }}>Accepted. A manager or the owner can add them to a team roster.</p> : <AddToRoster id={r.id} name={name} asked={r.team ?? ''} draft={rosterDraftFrom(r)} />) : null}
+      : r.status === 'accepted' ? <AddToRoster id={r.id} name={name} asked={r.team ?? ''} draft={rosterDraftFrom(r)} /> : null}
     <RequestControls key={r.id + ':' + r.status} id={r.id} name={name} status={r.status} canDelete={role === 'owner'} />
   </article>;
 }
