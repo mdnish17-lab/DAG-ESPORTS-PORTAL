@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { requireDagOwner } from '../../../../lib/require-dag-owner';
+import { requireApplicationReviewer } from '../../../../lib/require-application-reviewer';
 import { createClient } from '../../../../lib/supabase-server';
 import { INBOX_FILTERS,KIND_FILTERS } from '../../../../lib/recruitmentInbox';
 import ApplicationCard,{type ApplicationRow} from './ApplicationCard';
@@ -8,7 +8,7 @@ export const dynamic='force-dynamic';
 const base='/management/owner/recruitment';
 const pageSize=30;
 export default async function RecruitmentInbox({searchParams}:{searchParams:Promise<{filter?:string;page?:string;type?:string}>}){
- await requireDagOwner();
+ const role=await requireApplicationReviewer();
  const params=await searchParams;
  const filter=INBOX_FILTERS.find(f=>f.id===params.filter)?.id??'active';
  const type=KIND_FILTERS.find(k=>k.id===params.type)??KIND_FILTERS[0];
@@ -25,13 +25,13 @@ export default async function RecruitmentInbox({searchParams}:{searchParams:Prom
  const pages=Math.max(1,Math.ceil(total/pageSize));
  const href=(f:string,p=1,t:string=type.id)=>base+'?type='+t+'&filter='+f+'&page='+p;
  return <main className="dag-inbox mx-auto min-h-screen w-full max-w-6xl px-3 py-6 text-white sm:px-4 sm:py-10">
-  <Link href="/management/owner" className="inline-flex min-h-11 items-center text-red-300">← Organization HQ</Link>
-  <h1 className="mt-4 text-2xl font-black sm:text-3xl">Recruitment Inbox</h1><p className="mt-2 text-sm text-gray-400">Review private applications, archive completed records, or permanently remove them. Changes do not create player accounts or send messages.</p>
+  <Link href={role==='owner'?'/management/owner':'/management'} className="inline-flex min-h-11 items-center text-red-300">← {role==='owner'?'Organization HQ':'Management'}</Link>
+  <h1 className="mt-4 text-2xl font-black sm:text-3xl">Application Inbox</h1><p className="mt-2 text-sm text-gray-400">Private applications from players, managers and coaches. Only the owner, managers and coaches can see this page.</p>
   <nav aria-label="Application type" className="tabs kinds mt-5">{KIND_FILTERS.map(k=><Link key={k.id} href={href(filter,1,k.id)} aria-current={type.id===k.id?'page':undefined}>{k.label}</Link>)}</nav>
   <nav aria-label="Filter applications" className="tabs mt-3">{INBOX_FILTERS.map(f=><Link key={f.id} href={href(f.id)} aria-current={filter===f.id?'page':undefined}>{f.label}</Link>)}</nav>
   {requests.error?<p role="alert" className="mt-5 text-red-300">Unable to load requests. Refresh and try again.</p>:<p className="mt-5 text-sm text-gray-400">{total} application{total===1?'':'s'} · Page {page} of {pages}</p>}
   {!requests.error&&!rows.length&&<p className="mt-4 rounded-xl border border-white/10 p-5 text-gray-400">No applications in this view.{page>1&&<> <Link href={href(filter)} className="text-red-300">Back to first page</Link></>}</p>}
-  <div className="cards">{rows.map(r=><ApplicationCard key={r.id} r={r}/>)}</div>
+  <div className="cards">{rows.map(r=><ApplicationCard key={r.id} r={r} role={role}/>)}</div>
   {!requests.error&&pages>1&&<nav aria-label="Application pages" className="mt-6 flex flex-wrap justify-between gap-2">{page>1?<Link href={href(filter,page-1)} className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4">← Previous</Link>:<span/>}{page<pages&&<Link href={href(filter,page+1)} className="inline-flex min-h-11 items-center rounded-xl border border-white/20 px-4">Next →</Link>}</nav>}
  </main>;
 }

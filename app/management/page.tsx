@@ -9,10 +9,12 @@ export default async function ManagementLanding() {
   const supabase = await createClient();
   const { data: role } = await supabase.rpc('my_management_role');
   const isOwner = role === 'owner';
+  const canReview = role === 'owner' || role === 'manager' || role === 'coach';
   const workspaces = [
     { href: '/management/coaches', title: 'Team operations', index: '01', description: 'Roster, matches, player evaluations, weekly goals, monthly reports and achievements.', action: 'Open coach / manager workspace' },
     { href: '/management/account', title: 'Account settings', index: '02', description: 'Manage your own login password and account access.', action: 'Manage account' },
-    ...(isOwner ? [{ href: '/management/owner', title: 'Organization HQ', index: '03', description: 'Organization statistics, player recruitment, sponsor management and website administration.', action: 'Open owner HQ' }] : []),
+    ...(canReview ? [{ href: '/management/owner/recruitment', title: 'Application Inbox', index: '03', description: 'Player, manager and coach applications: contact them on WhatsApp, review answers and add accepted people to a roster.', action: 'Open application inbox' }] : []),
+    ...(isOwner ? [{ href: '/management/owner', title: 'Organization HQ', index: '04', description: 'Organization statistics, sponsor management and website administration.', action: 'Open owner HQ' }] : []),
   ];
   return (
     <main className="dag-management-home min-h-dvh bg-[#0b0909] text-white">

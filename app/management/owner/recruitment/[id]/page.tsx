@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { requireDagOwner } from '../../../../../lib/require-dag-owner';
+import { requireApplicationReviewer } from '../../../../../lib/require-application-reviewer';
 import { createClient } from '../../../../../lib/supabase-server';
 import { validApplicationPhoto } from '../../../../../lib/recruitment';
 import { APPLICATION_KINDS } from '../../../../../lib/recruitmentInbox';
@@ -15,7 +15,7 @@ function Shot({ title, src }: { title: string; src: unknown }) {
 }
 
 export default async function ApplicationPhotos({ params }: { params: Promise<{ id: string }> }) {
-  await requireDagOwner();
+  await requireApplicationReviewer();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { data, error } = await (await createClient()).from('dag_portal_requests')
@@ -25,7 +25,7 @@ export default async function ApplicationPhotos({ params }: { params: Promise<{ 
   const extra = (data.staff_photos ?? {}) as Record<string, unknown>;
   const coach = data.kind === 'coach', manager = data.kind === 'manager';
   return <main className="mx-auto min-h-screen max-w-4xl px-4 py-10 text-white">
-    <Link href="/management/owner/recruitment" className="inline-flex min-h-11 items-center text-red-300">← Recruitment Inbox</Link>
+    <Link href="/management/owner/recruitment" className="inline-flex min-h-11 items-center text-red-300">← Application Inbox</Link>
     <h1 className="mt-6 text-3xl font-black">{data.display_name} — private {manager ? 'attachments' : 'screenshots'}</h1>
     {data.mlbb_id && <p className="mt-3 break-all text-sm text-gray-300">MLBB ID: {data.mlbb_id} · Server ID: {data.server_id || '—'}</p>}
     {data.resume_path && <a href={`/management/owner/recruitment/${id}/resume`} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-orange-400/50 px-4 font-bold text-amber-200">Open resume (PDF) ↗</a>}

@@ -5,7 +5,7 @@ import { confirmDialog,notify } from '../../../../lib/feedback';
 import { REQUEST_STATUSES,STATUS_LABELS,isRequestStatus } from '../../../../lib/recruitmentInbox';
 import { updateRequest,deleteRequest } from '../actions';
 const btn='min-h-11 rounded-xl border px-3 py-2 text-sm font-bold disabled:opacity-50';
-export default function RequestControls({id,name,status}:{id:string;name:string;status:string}){
+export default function RequestControls({id,name,status,canDelete=true}:{id:string;name:string;status:string;canDelete?:boolean}){
  const router=useRouter();
  const [busy,setBusy]=useState(false);
  const lock=useRef(false);
@@ -30,7 +30,7 @@ export default function RequestControls({id,name,status}:{id:string;name:string;
   <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
    {status==='pending'||status==='reviewing'?<button type="button" disabled={busy} onClick={()=>void run('reviewed')} className={btn+' border-emerald-400/35 text-emerald-200'}>Mark as reviewed</button>:null}
    {status==='archived'?<button type="button" disabled={busy} onClick={()=>void run('reviewed')} className={btn+' border-amber-400/35 text-amber-200'}>Restore to inbox</button>:<button type="button" disabled={busy} onClick={()=>void run('archived')} className={btn+' border-white/20 text-gray-200'}>Archive</button>}
-   <button type="button" disabled={busy} onClick={()=>void run('delete')} className={btn+' border-red-500/40 text-red-300'}>Delete permanently</button>
+   {canDelete&&<button type="button" disabled={busy} onClick={()=>void run('delete')} className={btn+' border-red-500/40 text-red-300'}>Delete permanently</button>}
   </div>
   <form onSubmit={e=>{e.preventDefault();void run(selected);}} className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
    <label className="sr-only" htmlFor={'status-'+id}>Application status</label><select id={'status-'+id} disabled={busy} value={selected} onChange={e=>setSelected(e.target.value)} className="min-h-11 min-w-0 rounded-xl border border-white/20 bg-black px-3 text-sm">{REQUEST_STATUSES.map(s=><option key={s} value={s}>{STATUS_LABELS[s]}</option>)}</select>

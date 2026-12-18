@@ -32,7 +32,7 @@ function Item({ k, v, wide }: { k: string; v: ReactNode; wide?: boolean }) {
   return <div className={wide ? 'wide' : undefined}><dt>{k}</dt><dd className={yn || undefined}>{v === true ? 'Yes' : v === false ? 'No' : v || '—'}</dd></div>;
 }
 
-export default function ApplicationCard({ r }: { r: ApplicationRow }) {
+export default function ApplicationCard({ r, role = 'owner' }: { r: ApplicationRow; role?: 'owner' | 'manager' | 'coach' }) {
   const s = (r.staff ?? {}) as Record<string, unknown>;
   const isPlayer = r.kind === 'recruitment', isCoach = r.kind === 'coach';
   const age = r.birth_date ? ageFromBirthDate(r.birth_date) : null;
@@ -140,7 +140,7 @@ export default function ApplicationCard({ r }: { r: ApplicationRow }) {
     </div></div>
 
     {r.roster_player_id && r.roster_team ? <div className="onroster"><img src={getTeamTheme(r.roster_team).logo} alt="" /><div><b>On roster · {r.roster_team}</b><span>Added from this application</span><a href={teamHref('/roster', r.roster_team)}>Open {r.roster_team} roster →</a></div></div>
-      : r.status === 'accepted' ? <AddToRoster id={r.id} name={name} asked={r.team ?? ''} draft={rosterDraftFrom(r)} /> : null}
-    <RequestControls key={r.id + ':' + r.status} id={r.id} name={name} status={r.status} />
+      : r.status === 'accepted' ? (role === 'coach' ? <p className="meta" style={{ textTransform: 'none', letterSpacing: 0 }}>Accepted. A manager or the owner can add them to a team roster.</p> : <AddToRoster id={r.id} name={name} asked={r.team ?? ''} draft={rosterDraftFrom(r)} />) : null}
+    <RequestControls key={r.id + ':' + r.status} id={r.id} name={name} status={r.status} canDelete={role === 'owner'} />
   </article>;
 }
