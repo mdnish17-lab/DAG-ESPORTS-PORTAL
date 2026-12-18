@@ -630,10 +630,10 @@ h1, h2, h3, h4, p, li, td, th {
   box-shadow: 0 14px 40px -10px var(--accent-color), inset 0 0 30px -12px var(--accent-color);
 }
 .dag-team-card:is(:hover, :focus-visible, :active)::before { opacity: 1; animation: dagSpin 2.2s linear infinite; }
-.dag-team-card:is(:hover, :focus-visible, :active)::after { animation: dagSweep 0.9s ease-out; }
+.dag-team-card:is(:hover, :focus-visible, :active)::after { animation: dagCardSweep 0.9s ease-out; }
 .dag-team-card:is(:hover, :focus-visible, :active) span.rounded-full { box-shadow: 0 0 0 3px var(--accent-color), 0 0 26px var(--accent-color); }
 @keyframes dagSpin { to { --dag-angle: 360deg; } }
-@keyframes dagSweep { 0% { opacity: 1; left: -60%; } 100% { opacity: 0; left: 130%; } }
+@keyframes dagCardSweep { 0% { opacity: 1; left: -60%; } 100% { opacity: 0; left: 130%; } }
 
 /* Scroll progress bar (front page). Sits under the page-change loading bar. */
 .dag-scroll-progress {

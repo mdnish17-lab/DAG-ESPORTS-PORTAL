@@ -7,7 +7,7 @@ import { TEAM_DIVISIONS, getTeamTheme } from './teamTheme';
 import { RANK_GROUPS, PLAYER_ROLES, malaysiaToday, ageFromBirthDate, PHOTO_CHAR_LIMIT } from './recruitment';
 import {
   COUNTRIES, COUNTRY_NAMES, type Country, DAYS, TIMES, COMMIT_PERIODS, COACH_STYLES, YEARS_ESPORTS, YEARS_COACHING,
-  MANAGER_RATINGS, COACH_RATINGS, RESUME_BUCKET, RESUME_MAX_BYTES, prettyPhone, fullPhone,
+  MANAGER_RATINGS, COACH_RATINGS, RESUME_BUCKET, RESUME_MAX_BYTES, prettyPhone, fullPhone, teamShort,
 } from './applications';
 
 const LOGO = getTeamTheme('DAG Esports').logo;
@@ -33,6 +33,7 @@ async function preparePhoto(file: File): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 
+const digitsOnly = (e: { currentTarget: HTMLInputElement }) => { const v = e.currentTarget.value.replace(/\D/g, ''); if (v !== e.currentTarget.value) e.currentTarget.value = v; };
 const Opt = () => <span className="opt-l"> (optional)</span>;
 
 function Choice({ name, options, type = 'radio', required = true, cols, defaultValue, onPick }: {
@@ -53,7 +54,7 @@ function Rate({ name, label }: { name: string; label: string }) {
 }
 
 function TeamPicker({ q }: { q: string }) {
-  const tile = (t: string, wide = false) => <label key={t} className={'tile' + (wide ? ' wide' : '')}><input type="radio" name="team" value={t} required /><span className="lg"><img src={t === 'Any team' ? LOGO : getTeamTheme(t).logo} alt="" loading="lazy" /></span><span className="nm">{t === 'Any team' ? 'Any team' : t.replace('DAG ', '')}</span></label>;
+  const tile = (t: string, wide = false) => <label key={t} className={'tile' + (wide ? ' wide' : '')} title={t}><input type="radio" name="team" value={t} required aria-label={t} /><span className="lg"><img src={t === 'Any team' ? LOGO : getTeamTheme(t).logo} alt="" loading="lazy" /></span><span className="nm">{teamShort(t)}</span></label>;
   return <div><p className="tq">{q}</p><div className="tiles any">{tile('Any team', true)}</div>
     {Object.entries(TEAM_DIVISIONS).map(([d, ts]) => <div key={d}><p className="div">{d}</p><div className="tiles">{ts.map((t) => tile(t))}</div></div>)}</div>;
 }
@@ -109,7 +110,7 @@ function Resume() {
 function Basics({ nameLabel, nickLabel, nickName, dob, setDob }: { nameLabel: string; nickLabel: string; nickName: string; dob: string; setDob: (v: string) => void }) {
   const age = ageFromBirthDate(dob);
   return <div className="rows">
-    <div className="two"><label className="f">{nickLabel}<input className="in" name={nickName} required maxLength={60} /></label><label className="f">{nameLabel}<input className="in" name="real_name" autoComplete="name" required maxLength={120} placeholder="As on your IC" /></label></div>
+    <div className="two"><label className="f">{nickLabel}<input className="in" name={nickName} required /></label><label className="f">{nameLabel}<input className="in" name="real_name" autoComplete="name" required placeholder="As on your IC" /></label></div>
     <div className="two"><label className="f">Date of birth<input className="in" type="date" name="birth_date" required max={malaysiaToday()} value={dob} onChange={(e) => setDob(e.target.value)} /></label><div className="f">Age <em>(automatic)</em><output className="in">{age === null ? '—' : age + ' years'}</output></div></div>
     <div className="f">Gender<Choice name="gender" options={['Male', 'Female']} cols={2} /></div>
   </div>;
@@ -120,16 +121,16 @@ function Contact() {
   const c = COUNTRIES[country];
   return <div className="rows">
     <div className="two">
-      <label className="f">WhatsApp number<div className="pre"><select className="in" name="phone_country" aria-label="Country code" value={cc} onChange={(e) => setCc(e.target.value as Country)}>{COUNTRY_NAMES.map((n) => <option key={n} value={n}>{COUNTRIES[n].flag} +{COUNTRIES[n].code}</option>)}</select><input className="in" name="phone" type="tel" inputMode="tel" autoComplete="tel-national" required minLength={7} maxLength={20} placeholder={COUNTRIES[cc].example} /></div></label>
-      <label className="f">Discord username<div className="pre"><span>@</span><input className="in" name="discord" required pattern="@?[A-Za-z0-9._]{2,32}" placeholder="yourname" autoCapitalize="none" /></div></label>
+      <label className="f">WhatsApp number<div className="pre"><select className="in" name="phone_country" aria-label="Country code" value={cc} onChange={(e) => setCc(e.target.value as Country)}>{COUNTRY_NAMES.map((n) => <option key={n} value={n}>{COUNTRIES[n].flag} +{COUNTRIES[n].code}</option>)}</select><input className="in" name="phone" type="tel" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} autoComplete="tel-national" required placeholder={COUNTRIES[cc].example} /></div></label>
+      <label className="f">Discord username<div className="pre"><span>@</span><input className="in" name="discord" required placeholder="yourname" autoCapitalize="none" /></div></label>
     </div>
     <div className="two">
       <label className="f">Country<select className="in" name="country" value={country} onChange={(e) => { const v = e.target.value as Country; setCountry(v); setCc(v); }}>{COUNTRY_NAMES.map((n) => <option key={n} value={n}>{COUNTRIES[n].flag} {n}</option>)}</select></label>
       <label className="f">{c.regionLabel}<select className="in" name="state" required key={country} defaultValue=""><option value="" disabled>Select {c.regionLabel.toLowerCase()}</option>{c.regions.map((r) => <option key={r}>{r}</option>)}</select></label>
     </div>
-    <label className="f">Town / city<input className="in" name="town" required maxLength={80} placeholder={c.town} /></label>
+    <label className="f">Town / city<input className="in" name="town" required placeholder={c.town} /></label>
     <details className="more"><summary>+ Add social media <span className="opt-l">&nbsp;(optional)</span></summary>
-      <div className="two">{([['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['threads', 'Threads']] as const).map(([k, l]) => <label key={k} className="f">{l}<input className="in" name={k} maxLength={200} placeholder="@username or profile link" autoCapitalize="none" /></label>)}</div>
+      <div className="two">{([['facebook', 'Facebook'], ['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['threads', 'Threads']] as const).map(([k, l]) => <label key={k} className="f">{l}<input className="in" name={k} placeholder="@username or profile link" autoCapitalize="none" /></label>)}</div>
     </details>
   </div>;
 }
@@ -224,15 +225,15 @@ function PlayerForm() {
     { title: 'The basics', tag: 'Required', hint: 'Takes about 3 minutes. Have your MLBB profile, favourite heroes and statistics screenshots ready.', body: <Basics nickLabel="In-game name (IGN)" nickName="display_name" nameLabel="Real name" dob={dob} setDob={setDob} /> },
     { title: 'Contact and location', tag: 'Required', hint: 'How management will reach you.', body: <Contact /> },
     { title: 'Your MLBB profile', tag: 'Required', hint: 'Find your ID on your MLBB profile, e.g. 123456789 (1234).', body: <>
-      <div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" inputMode="numeric" pattern="[0-9]{3,15}" required placeholder="e.g. 123456789" /></label><label className="f">Server ID<input className="in" name="server_id" inputMode="numeric" pattern="[0-9]{1,8}" required placeholder="e.g. 1234" /></label></div>
+      <div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required placeholder="e.g. 123456789" /></label><label className="f">Server ID<input className="in" name="server_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required placeholder="e.g. 1234" /></label></div>
       <label className="f">Main role<select className="in" name="player_role" required defaultValue=""><option value="" disabled>Select role</option>{PLAYER_ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
       <TeamPicker q="Which team do you want to play for?" />
-      <div className="two"><RankSelect name="player_rank" label="Current rank" /><label className="f">Highest rank stars<Opt /><input className="in" name="highest_stars" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 150" /></label></div>
-      <label className="f">Favourite heroes<Opt /><input className="in" name="favourite_heroes" maxLength={300} placeholder="e.g. Fanny, Chou, Mathilda" /></label>
+      <div className="two"><RankSelect name="player_rank" label="Current rank" /><label className="f">Highest rank stars<Opt /><input className="in" name="highest_stars" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} placeholder="e.g. 150" /></label></div>
+      <label className="f">Favourite heroes<Opt /><input className="in" name="favourite_heroes" placeholder="e.g. Fanny, Chou, Mathilda" /></label>
     </> },
     { title: 'Your schedule', tag: 'Required', hint: 'So we can plan scrims around your time.', body: <>
       <div className="f">Are you studying or working?<Choice name="occupation" options={['Student', 'Working', 'Neither']} cols={3} onPick={setOcc} /></div>
-      {occ && occ !== 'Neither' && <label className="f">{occ === 'Student' ? 'What are you studying, and where?' : 'What do you work as?'}<input className="in" name="occupation_detail" maxLength={120} placeholder={occ === 'Student' ? 'e.g. Diploma, UiTM Shah Alam' : 'e.g. Graphic designer'} /></label>}
+      {occ && occ !== 'Neither' && <label className="f">{occ === 'Student' ? 'What are you studying, and where?' : 'What do you work as?'}<input className="in" name="occupation_detail" placeholder={occ === 'Student' ? 'e.g. Diploma, UiTM Shah Alam' : 'e.g. Graphic designer'} /></label>}
       <Availability />
     </> },
     { title: 'Screenshots and achievements', tag: 'Required', hint: 'All 3 screenshots are required, so we can check your account.', body: <>
@@ -240,8 +241,8 @@ function PlayerForm() {
       <Photo name="hero_photo" title="Favourite heroes" sub="page" required />
       <Photo name="statistics_photo" title="Statistics" sub="page" required />
       <p className="note">Never upload passwords or ID cards.</p>
-      <label className="f">Achievements<Opt /><textarea className="in" name="achievements" maxLength={3000} placeholder="e.g. Champion, UiTM Esports Cup 2026" /></label>
-      <label className="f">Experience and anything else<Opt /><textarea className="in" name="details" maxLength={3000} placeholder="Teams you've played for, scrim experience, what you bring" /></label>
+      <label className="f">Achievements<Opt /><textarea className="in" name="achievements" placeholder="e.g. Champion, UiTM Esports Cup 2026" /></label>
+      <label className="f">Experience and anything else<Opt /><textarea className="in" name="details" placeholder="Teams you've played for, scrim experience, what you bring" /></label>
     </> },
     { title: 'Check and submit', tag: 'Last step', hint: 'Make sure your WhatsApp number is correct, so we can reach you.', body: null },
   ];
@@ -263,9 +264,9 @@ function StaffForm() {
     ];
     const manager: Step[] = [
       { title: 'Esports background', tag: 'Required', body: <>
-        <div className="two"><label className="f">In-game name (IGN)<Opt /><input className="in" name="ign" maxLength={60} /></label><label className="f">Years in esports<select className="in" name="years_esports" required defaultValue=""><option value="" disabled>Select</option>{YEARS_ESPORTS.map((y) => <option key={y}>{y}</option>)}</select></label></div>
+        <div className="two"><label className="f">In-game name (IGN)<Opt /><input className="in" name="ign" /></label><label className="f">Years in esports<select className="in" name="years_esports" required defaultValue=""><option value="" disabled>Select</option>{YEARS_ESPORTS.map((y) => <option key={y}>{y}</option>)}</select></label></div>
         <YesNo name="managed_before" q="Have you been a team manager before?" />
-        <label className="f">Teams or organisations you&apos;ve been part of<Opt /><textarea className="in" name="previous_teams" maxLength={1000} placeholder="e.g. Team Nova (2024–2025), manager" /></label>
+        <label className="f">Teams or organisations you&apos;ve been part of<Opt /><textarea className="in" name="previous_teams" placeholder="e.g. Team Nova (2024–2025), manager" /></label>
       </> },
       { title: 'Management experience', tag: 'Required', hint: 'Rate yourself honestly. 1 = none, 5 = very experienced.', body: <>{MANAGER_RATINGS.slice(0, 5).map(([k, l]) => <Rate key={k} name={k} label={l} />)}</> },
       { title: 'Skills', tag: 'Required', hint: '1 = beginner, 5 = expert.', body: <>{MANAGER_RATINGS.slice(5).map(([k, l]) => <Rate key={k} name={k} label={l} />)}</> },
@@ -275,36 +276,36 @@ function StaffForm() {
         <YesNo name="daily" q="Can you manage the team every day?" />
         <div className="f">How long can you commit?<Choice name="commit_period" options={COMMIT_PERIODS} cols={4} /></div>
       </> },
-      { title: 'Why you want to manage', tag: 'Required', body: <label className="f">Tell us a little about yourself and why you want to manage a DAG team.<textarea className="in" name="about" required minLength={10} maxLength={3000} style={{ minHeight: 140 }} /></label> },
+      { title: 'Why you want to manage', tag: 'Required', body: <label className="f">Tell us a little about yourself and why you want to manage a DAG team.<textarea className="in" name="about" required style={{ minHeight: 140 }} /></label> },
       { title: 'Achievements', tag: 'Optional', skip: true, body: <>
-        <label className="f">Tournaments you&apos;ve managed a team in<textarea className="in" name="tournaments" maxLength={1000} placeholder="e.g. MPL Community Cup S4" /></label>
-        <label className="f">Achievements as a manager, and others<textarea className="in" name="achievements" maxLength={3000} placeholder="e.g. Top 4, Ladies Series 2025" /></label>
+        <label className="f">Tournaments you&apos;ve managed a team in<textarea className="in" name="tournaments" placeholder="e.g. MPL Community Cup S4" /></label>
+        <label className="f">Achievements as a manager, and others<textarea className="in" name="achievements" placeholder="e.g. Top 4, Ladies Series 2025" /></label>
       </> },
       { title: 'Resume and attachments', tag: 'Optional', skip: true, body: <>
         <Resume />
         <Photo name="achievement_photo" title="Achievement screenshot" />
         <Photo name="certificate_photo" title="Esports certificate" />
-        <label className="f">Portfolio link<Opt /><input className="in" name="portfolio" type="url" pattern="https://.*" maxLength={300} placeholder="https://… (Google Drive, Canva or website)" /></label>
+        <label className="f">Portfolio link<Opt /><input className="in" name="portfolio" type="url" pattern="https://.*" placeholder="https://… (Google Drive, Canva or website)" /></label>
       </> },
     ];
     const coach: Step[] = [
       { title: 'MLBB profile', tag: 'Required', body: <>
-        <div className="two"><label className="f">In-game name (IGN)<input className="in" name="ign" required maxLength={60} /></label><div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" inputMode="numeric" pattern="[0-9]{3,15}" required /></label><label className="f">Server<input className="in" name="server_id" inputMode="numeric" pattern="[0-9]{1,8}" required /></label></div></div>
+        <div className="two"><label className="f">In-game name (IGN)<input className="in" name="ign" required /></label><div className="two"><label className="f">MLBB ID<input className="in" name="mlbb_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required /></label><label className="f">Server<input className="in" name="server_id" inputMode="numeric" pattern="[0-9]*" onInput={digitsOnly} required /></label></div></div>
         <div className="two"><RankSelect name="player_rank" label="Current rank" /><RankSelect name="highest_rank" label="Highest rank" /></div>
       </> },
       { title: 'Coaching experience', tag: 'Required', body: <>
         <TeamPicker q="Which team would you prefer to coach?" />
         <YesNo name="coached_before" q="Have you coached a team before?" />
         <label className="f">Years coaching<select className="in" name="years_coaching" required defaultValue=""><option value="" disabled>Select</option>{YEARS_COACHING.map((y) => <option key={y}>{y}</option>)}</select></label>
-        <label className="f">Teams you&apos;ve coached<Opt /><textarea className="in" name="teams_coached" maxLength={1000} /></label>
-        <label className="f">Achievements and tournament experience<Opt /><textarea className="in" name="achievements" maxLength={3000} /></label>
+        <label className="f">Teams you&apos;ve coached<Opt /><textarea className="in" name="teams_coached" /></label>
+        <label className="f">Achievements and tournament experience<Opt /><textarea className="in" name="achievements" /></label>
       </> },
       { title: 'Knowledge and skills', tag: 'Required', hint: '1 = beginner, 5 = expert.', body: <>{COACH_RATINGS.map(([k, l]) => <Rate key={k} name={k} label={l} />)}</> },
       { title: 'Coaching approach', tag: 'Required', body: <>
         <div className="f">Your coaching style<Choice name="style" options={COACH_STYLES} cols={3} /></div>
-        <label className="f">How do you handle a player who isn&apos;t disciplined?<textarea className="in" name="q_discipline" required minLength={5} maxLength={2000} /></label>
-        <label className="f">How do you help a player who is underperforming?<textarea className="in" name="q_underperform" required minLength={5} maxLength={2000} /></label>
-        <label className="f">Why do you want to coach at DE ANT GAMING?<textarea className="in" name="why_dag" required minLength={5} maxLength={2000} /></label>
+        <label className="f">How do you handle a player who isn&apos;t disciplined?<textarea className="in" name="q_discipline" required /></label>
+        <label className="f">How do you help a player who is underperforming?<textarea className="in" name="q_underperform" required /></label>
+        <label className="f">Why do you want to coach at DE ANT GAMING?<textarea className="in" name="why_dag" required /></label>
       </> },
       { title: 'Availability and commitment', tag: 'Required', body: <>
         <Availability />
@@ -317,7 +318,7 @@ function StaffForm() {
         <Photo name="profile_photo" title="MLBB profile" required />
         <Photo name="statistics_photo" title="Battlefield / statistics" required />
         <Photo name="hero_photo" title="Hero win rates" required />
-        <label className="f">Coaching portfolio link<Opt /><input className="in" name="portfolio" type="url" pattern="https://.*" maxLength={300} placeholder="https://… (Google Drive, Canva or website)" /></label>
+        <label className="f">Coaching portfolio link<Opt /><input className="in" name="portfolio" type="url" pattern="https://.*" placeholder="https://… (Google Drive, Canva or website)" /></label>
       </> },
     ];
     return [...first, ...(role === 'manager' ? manager : coach), { title: 'Check and submit', tag: 'Last step', hint: 'Make sure your WhatsApp number is correct, so we can reach you.', body: null }];

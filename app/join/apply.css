@@ -102,7 +102,7 @@
 .dag-apply .tile .lg{width:56px;height:56px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #ffffff14;transition:all .25s}
 .dag-apply .tile.wide .lg{width:36px;height:36px}
 .dag-apply .tile .lg img{width:100%;height:100%;object-fit:cover;filter:grayscale(.55) brightness(.8);transition:filter .25s,transform .25s}
-.dag-apply .tile .nm{font-size:12px;color:#cdbfba}
+.dag-apply .tile .nm{font:800 13px var(--disp);letter-spacing:.08em;color:#cdbfba}
 .dag-apply .tile:hover{border-color:#ff7a0077}.dag-apply .tile:hover .lg img{filter:none;transform:scale(1.06)}
 .dag-apply .tile:has(input:checked){border-color:var(--f2);background:radial-gradient(circle at 50% 0,#ff3d1f40,transparent 70%),#140a08;box-shadow:0 0 22px #ff3d1f44}
 .dag-apply .tile:has(input:checked) .lg{box-shadow:0 0 0 2px var(--f2),0 0 18px #ff7a00aa}
