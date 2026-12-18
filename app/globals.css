@@ -522,6 +522,43 @@ h1, h2, h3, h4, p, li, td, th {
   border-color: color-mix(in srgb, var(--dag-team) 35%, transparent);
   box-shadow: 0 0 80px color-mix(in srgb, var(--dag-team) 32%, transparent);
 }
+/* Team showcase: background, logo and name follow the team on show. */
+.dag-hero {
+  background:
+    radial-gradient(70% 80% at 78% 40%, color-mix(in srgb, var(--dag-team) 30%, transparent), transparent 65%),
+    radial-gradient(60% 60% at 0% 100%, color-mix(in srgb, var(--dag-team) 18%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--dag-team) 20%, #120a0a), #0d0909 55%, #000);
+}
+.dag-hero-logo { box-shadow: 0 0 0 2px color-mix(in srgb, var(--dag-team) 55%, transparent), 0 0 90px color-mix(in srgb, var(--dag-team) 45%, transparent); }
+.dag-hero-stack { border-radius: 9999px; }
+.dag-hero-swap { position: absolute; inset: 0; opacity: 0; transform: scale(.7) rotate(-14deg); filter: blur(6px); transition: opacity .45s ease, transform .5s ease, filter .45s ease; }
+.dag-hero-swap.is-on { opacity: 1; transform: none; filter: none; }
+.dag-hero-swap.is-on.slam { animation: dagSwapIn .75s cubic-bezier(.2, 1.2, .3, 1) both; }
+@keyframes dagSwapIn { 0% { opacity: 0; transform: scale(1.5) rotate(10deg); filter: blur(10px) brightness(2); } 60% { opacity: 1; filter: brightness(1.3); } 100% { transform: none; filter: none; } }
+.dag-hero-rays { position: absolute; inset: -30%; border-radius: 9999px; pointer-events: none; background: repeating-conic-gradient(color-mix(in srgb, var(--dag-team) 28%, transparent) 0 6deg, transparent 6deg 18deg); mask-image: radial-gradient(closest-side, #000 35%, transparent 72%); animation: dagRotate 30s linear infinite; z-index: -1; }
+@keyframes dagRotate { to { transform: rotate(360deg); } }
+.dag-hero-shock { position: absolute; inset: 0; border-radius: 9999px; border: 3px solid var(--dag-team); opacity: 0; pointer-events: none; }
+.dag-hero-shock.go { animation: dagShock .9s ease-out; }
+.dag-hero-flash { position: absolute; inset: -8%; border-radius: 9999px; background: radial-gradient(closest-side, #fff, transparent 70%); opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+.dag-hero-flash.go { animation: dagFlash .5s ease-out; }
+@keyframes dagFlash { 0% { opacity: .8; } 100% { opacity: 0; } }
+.dag-hero-division { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .25em; text-transform: uppercase; color: var(--dag-team); border: 1px solid color-mix(in srgb, var(--dag-team) 55%, transparent); background: color-mix(in srgb, var(--dag-team) 12%, transparent); }
+.dag-hero-team [data-hero-name] { margin-top: 6px; text-shadow: 0 0 24px var(--dag-team); }
+.dag-hero-team [data-hero-name].pop { animation: dagNamePop .5s cubic-bezier(.2, .8, .2, 1); }
+@keyframes dagNamePop { from { opacity: 0; transform: translateY(40%); letter-spacing: .4em; filter: blur(3px); } }
+.dag-hero-rail { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; max-width: 100%; }
+.dag-hero-rail button { position: relative; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9999px; background: none; cursor: pointer; transition: transform .25s; }
+.dag-hero-rail button > span { filter: grayscale(.8) brightness(.6); transition: filter .3s, box-shadow .3s; }
+.dag-hero-rail button:hover > span { filter: none; }
+.dag-hero-rail button[aria-current=true] { transform: scale(1.15); }
+.dag-hero-rail button[aria-current=true] > span { filter: none; box-shadow: 0 0 0 2px var(--c), 0 0 16px var(--c); }
+.dag-hero-rail i { position: absolute; left: 4px; right: 4px; bottom: -8px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.dag-hero-rail i s { display: block; height: 100%; width: 0; background: var(--c); }
+.dag-hero-rail button[aria-current=true] i s { animation: dagRailFill var(--dag-cycle, 3.5s) linear forwards; }
+.dag-hero.paused .dag-hero-rail button[aria-current=true] i s { animation-play-state: paused; }
+@keyframes dagRailFill { to { width: 100%; } }
+@media (min-width: 640px) { .dag-hero-rail { gap: 10px; } .dag-hero-rail button { width: 46px; height: 46px; } }
+@media (max-width: 1023px) { .dag-hero > .grid > div:last-child { order: -1; } }
 
 /* Intro pieces (hidden until the intro plays). */
 .dag-hero-slash {
@@ -534,7 +571,7 @@ h1, h2, h3, h4, p, li, td, th {
   position: absolute; inset: 6%; border-radius: 9999px; pointer-events: none; opacity: 0;
   border: 3px solid var(--dag-team);
 }
-.dag-hero-play .dag-hero-logo > span:last-child { animation: dagSlam 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) backwards; }
+.dag-hero-play .dag-hero-stack { animation: dagSlam 0.7s cubic-bezier(0.2, 1.4, 0.35, 1) backwards; }
 .dag-hero-play .dag-hero-ring { animation: dagShock 0.9s 0.38s ease-out backwards; }
 .dag-hero-play .dag-hero-ring-2 { animation-delay: 0.5s; }
 .dag-hero-play .dag-hero-slash { animation: dagSlash 0.55s 0.25s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
@@ -619,5 +656,6 @@ h1, h2, h3, h4, p, li, td, th {
 @media (prefers-reduced-motion: reduce) {
   .dag-hero { transition: none; }
   .dag-hero-play, .dag-hero-play * { animation: none !important; }
+  .dag-hero-swap, .dag-hero-rays, .dag-hero-rail i s, .dag-hero-shock, .dag-hero-flash, .dag-hero-team * { animation: none !important; transition: none !important; }
   .dag-team-card::before, .dag-team-card::after { animation: none !important; }
 }

@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cleanLocalNumber, fullPhone, whatsappNumber, whatsappLink, prettyPhone, socialUrl, validDiscord } from '../lib/applications.ts';
+
+test('phone numbers from all four countries become clean international numbers', () => {
+  assert.equal(fullPhone('60', '012-345 6789'), '+60123456789');
+  assert.equal(fullPhone('62', '0812 3456 7890'), '+6281234567890');
+  assert.equal(fullPhone('65', '8123 4567'), '+6581234567');
+  assert.equal(fullPhone('63', '0917 123 4567'), '+639171234567');
+  assert.equal(cleanLocalNumber('+60 12 345 6789', '60'), '123456789');
+});
+
+test('WhatsApp links work for new and older phone formats', () => {
+  assert.equal(whatsappNumber('+6281234567890'), '6281234567890');
+  assert.equal(whatsappNumber('0123456789'), '60123456789');
+  assert.equal(whatsappNumber('60123456789'), '60123456789');
+  assert.equal(whatsappNumber(''), '');
+  assert.match(whatsappLink('+6581234567', 'Aisy'), /^https:\/\/wa\.me\/6581234567\?text=Hi%20Aisy/);
+  assert.equal(prettyPhone('+60123456789'), '+60 12-345 6789');
+});
+
+test('social handles and links become safe profile links', () => {
+  assert.equal(socialUrl('tiktok', '@aisy.dag'), 'https://www.tiktok.com/@aisy.dag');
+  assert.equal(socialUrl('instagram', 'aisy.esports'), 'https://www.instagram.com/aisy.esports');
+  assert.equal(socialUrl('threads', 'https://www.threads.net/@aisy'), 'https://www.threads.net/@aisy');
+  assert.equal(socialUrl('facebook', 'https://evil.example/x'), '');
+  assert.equal(socialUrl('facebook', 'javascript:alert(1)'), '');
+  assert.equal(socialUrl('instagram', 'two words'), '');
+  assert.equal(validDiscord('@ryzen.mlbb'), true);
+  assert.equal(validDiscord('a'), false);
+});
