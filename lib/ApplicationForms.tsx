@@ -53,8 +53,8 @@ function Choice({ name, options, type = 'radio', required = true, cols, defaultV
   </div>;
 }
 
-function YesNo({ name, q }: { name: string; q: string }) {
-  return <div className="yn">{q}<Choice name={name} options={[['yes', 'Yes'], ['no', 'No']]} cols={2} /></div>;
+function YesNo({ name, q, onPick }: { name: string; q: string; onPick?: (v: string) => void }) {
+  return <div className="yn">{q}<Choice name={name} options={[['yes', 'Yes'], ['no', 'No']]} cols={2} onPick={onPick} /></div>;
 }
 
 function Rate({ name, label }: { name: string; label: string }) {
@@ -262,7 +262,7 @@ function PlayerForm() {
 /* ---------- manager / coach form ---------- */
 
 function StaffForm() {
-  const [role, setRole] = useState<Role>('manager'), [dob, setDob] = useState('');
+  const [role, setRole] = useState<Role>('manager'), [dob, setDob] = useState(''), [coached, setCoached] = useState('');
   const steps = useMemo<Step[]>(() => {
     const first: Step[] = [
       { title: 'Which role are you applying for?', tag: 'Required', hint: 'The rest of the form changes to match.', body: <div className="role"><div className="seg" style={{ ['--n' as string]: 2 }}>
@@ -304,9 +304,11 @@ function StaffForm() {
       </> },
       { title: 'Coaching experience', tag: 'Required', body: <>
         <TeamPicker q="Which team would you prefer to coach?" />
-        <YesNo name="coached_before" q="Have you coached a team before?" />
-        <label className="f">Years coaching<select className="in" name="years_coaching" required defaultValue=""><option value="" disabled>Select</option>{YEARS_COACHING.map((y) => <option key={y}>{y}</option>)}</select></label>
-        <label className="f">Teams you&apos;ve coached<Opt /><textarea className="in" name="teams_coached" /></label>
+        <YesNo name="coached_before" q="Have you coached a team before?" onPick={setCoached} />
+        {coached === 'yes' && <>
+          <label className="f">Years coaching<select className="in" name="years_coaching" required defaultValue=""><option value="" disabled>Select</option>{YEARS_COACHING.map((y) => <option key={y}>{y}</option>)}</select></label>
+          <label className="f">Teams you&apos;ve coached<Opt /><textarea className="in" name="teams_coached" /></label>
+        </>}
         <label className="f">Achievements and tournament experience<Opt /><textarea className="in" name="achievements" /></label>
       </> },
       { title: 'Knowledge and skills', tag: 'Required', hint: '1 = beginner, 5 = expert.', body: <>{COACH_RATINGS.map(([k, l]) => <Rate key={k} name={k} label={l} />)}</> },
@@ -331,7 +333,7 @@ function StaffForm() {
       </> },
     ];
     return [...first, ...(role === 'manager' ? manager : coach), { title: 'Check and submit', tag: 'Last step', hint: 'Make sure your WhatsApp number is correct, so we can reach you.', body: null }];
-  }, [role, dob]);
+  }, [role, dob, coached]);
   return <Stepper key={role} steps={steps} kind={role} dob={dob} submitLabel={'Submit ' + role + ' application'}
     seal={sealOf(<>Ready to lead with <b>DAG Esports</b>?</>)}
     footer={role === 'coach' ? <p className="motto" style={{ marginTop: 16 }}>We need a coach, not just a player with knowledge.</p> : undefined}
