@@ -136,10 +136,25 @@ export function rosterDraftFrom(a: AppLike): RosterDraft {
   const role = a.kind === 'coach' ? 'Coach' : a.kind === 'manager' ? 'Manager' : (ROSTER_ROLES as readonly string[]).includes(a.player_role ?? '') ? a.player_role! : '';
   const team = (ROSTER_TEAMS as readonly string[]).includes(a.team ?? '') ? a.team! : '';
   return {
-    team, role, ign: (ign ?? '').trim(), full_name: (a.real_name ?? '').trim(), date_of_birth: a.birth_date ?? '',
-    stay: [a.town, a.state].map((v) => (v ?? '').trim()).filter(Boolean).join(', '),
+    team, role, ign: (ign ?? '').trim(), full_name: tidyName(a.real_name), date_of_birth: a.birth_date ?? '',
+    stay: tidyName([a.town, a.state].map((v) => (v ?? '').trim()).filter(Boolean).join(', ')),
     mlbb_id: a.kind === 'manager' ? '' : a.mlbb_id ?? '', mlbb_server: a.kind === 'manager' ? '' : a.server_id ?? '',
     main_hero: a.kind === 'recruitment' ? ((a.favourite_heroes ?? '').split(/[,/\n]/)[0] ?? '').trim().toUpperCase() : '',
     achievements: (a.achievements ?? '').trim(),
   };
+}
+
+/* ---------- Neat names for display ---------- */
+const NAME_LOWER = new Set(['bin', 'binti', 'bte', 'bt', 'b.', 'bt.', 'a/l', 'a/p', 'al', 'ap', '@', 'van', 'de', 'der', 'dos', 'da']);
+/**
+ * Tidy capitals for real names and places: "muhammad izz BIN ahmad" → "Muhammad Izz bin Ahmad",
+ * "melaka tengah" → "Melaka Tengah". Words with digits are left alone. Display only; the saved text is unchanged.
+ */
+export function tidyName(value: string | null | undefined): string {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').split(' ').map((w, i) => {
+    if (!w || /\d/.test(w)) return w;
+    const low = w.toLowerCase();
+    if (i > 0 && NAME_LOWER.has(low)) return low;
+    return low.replace(/(^|[-'’(])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+  }).join(' ');
 }

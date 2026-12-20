@@ -5,6 +5,7 @@ import { createClient } from '../../../../lib/supabase-server';
 import { getTeamTheme } from '../../../../lib/teamTheme';
 import { INBOX_FILTERS, INBOX_TABS, STATUS_COLOURS, STATUS_LABELS, isRequestStatus, sentAt, timeAgo } from '../../../../lib/recruitmentInbox';
 import ApplicationCard, { type ApplicationRow } from './ApplicationCard';
+import { tidyName } from '../../../../lib/applications';
 import './inbox.css';
 export const dynamic = 'force-dynamic';
 
@@ -76,7 +77,7 @@ export default async function ApplicationInbox({ searchParams }: { searchParams:
           const exp = r.kind === 'coach' ? (typeof s.years_coaching === 'string' && s.years_coaching ? s.years_coaching + ' coaching' : 'No coaching yet') : (typeof s.years_esports === 'string' ? s.years_esports + ' in esports' : '—');
           const st = isRequestStatus(r.status) ? r.status : 'pending';
           return <Link key={r.id} role="row" href={href({ view: 'cards', open: r.id })} className={'lrow ' + (isPlayers ? 'p' : 'm')} style={{ ['--k' as string]: STATUS_COLOURS[st] }}>
-            <span className="lname" role="cell"><span className="ava">{name.charAt(0).toUpperCase()}</span><span><b>{name}</b><small>{[r.real_name, [r.town, r.state].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</small></span></span>
+            <span className="lname" role="cell"><span className="ava">{name.charAt(0).toUpperCase()}</span><span className="ltxt"><b title={name}>{name}</b>{r.real_name && <small title={tidyName(r.real_name)}>{tidyName(r.real_name)}</small>}{(r.town || r.state) && <small className="lplace" title={tidyName([r.town, r.state].filter(Boolean).join(', '))}>📍 {tidyName([r.town, r.state].filter(Boolean).join(', '))}</small>}</span></span>
             <span className="d" role="cell">{sentAt(r.created_at)}<small>{timeAgo(r.created_at, now)}</small></span>
             <span className="type" role="cell">{isPlayers ? r.player_role : r.kind === 'coach' ? 'Coach' : 'Manager'}</span>
             <span className="type" role="cell">{isPlayers ? [r.player_rank, r.highest_stars ? r.highest_stars + '★' : ''].filter(Boolean).join(' · ') : exp}</span>
