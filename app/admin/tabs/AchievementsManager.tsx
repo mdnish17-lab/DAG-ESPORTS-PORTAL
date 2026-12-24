@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabase';
 import { notify } from '../../../lib/feedback';
 import RemoteImage from '../../../lib/RemoteImage';
 import { ImageUploadField } from '../../../lib/ImageUploadField';
+import { malaysiaToday } from '../../../lib/recruitment';
 
 type Props = {
   activeTeam: string;
@@ -17,7 +18,7 @@ type Props = {
 /** Achievements tab: add and remove team tournament placements. */
 export default function AchievementsManager({ activeTeam, achievements, canAchievements, onChanged, onDelete }: Props) {
   const [submitting, setSubmitting] = useState(false);
-  const [achDate, setAchDate] = useState('');
+  const [achDate, setAchDate] = useState(malaysiaToday);
   const [achPlacement, setAchPlacement] = useState('Champion');
   const [customPlacement, setCustomPlacement] = useState('');
   const [achTournament, setAchTournament] = useState('');
@@ -44,7 +45,7 @@ export default function AchievementsManager({ activeTeam, achievements, canAchie
     if (error) { notify('Failed to add achievement: ' + error.message, 'error'); return; }
     if (!data || data.length === 0) { notify('Nothing was saved. This is usually a permission (RLS) problem on team_achievements.', 'error'); return; }
     notify('Achievement added.', 'success');
-    setAchDate(''); setAchPlacement('Champion'); setCustomPlacement(''); setAchTournament(''); setAchVenue(''); setAchImage('');
+    setAchDate(malaysiaToday()); setAchPlacement('Champion'); setCustomPlacement(''); setAchTournament(''); setAchVenue(''); setAchImage('');
     onChanged();
   }
 

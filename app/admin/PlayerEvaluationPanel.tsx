@@ -249,12 +249,8 @@ export default function PlayerEvaluationPanel({ activeTeam, roster, matches, ini
 
   return (
     <div className="animate-fadeIn space-y-4 pb-24 sm:space-y-7 sm:pb-2">
-      <div className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-5 md:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-accent">Coach workspace · {activeTeam}</p>
-        <h2 className="mt-2 text-2xl md:text-3xl font-black uppercase">Player Evaluation</h2>
-        <p className="mt-2 max-w-3xl text-sm text-gray-300">Choose a completed match and player, then rate the six 1–5 KPIs. Large tap controls, progress indicators and Save &amp; Next make evaluations easier on your phone. Only saved match evaluations contribute to the weekly graph.</p>
-        {hasUnsaved && <p role="status" className="mt-3 rounded-lg border border-amber-800 bg-amber-950/30 px-3 py-2 text-xs font-bold text-amber-200">{dirtyPlayers.length} player draft{dirtyPlayers.length === 1 ? '' : 's'} not saved. Save each edited player before leaving this match.</p>}
-      </div>
+      <p className="op-hint">Pick a completed match and a player, then tap 1–5 for each of the six KPIs. Only saved ratings count toward the weekly graph.</p>
+      {hasUnsaved && <p role="status" className="rounded-lg border border-amber-800 bg-amber-950/30 px-3 py-2 text-xs font-bold text-amber-200">{dirtyPlayers.length} player draft{dirtyPlayers.length === 1 ? '' : 's'} not saved. Save each edited player before leaving this match.</p>}
 
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)] xl:gap-6">
         <div className="rounded-2xl border border-gray-800 bg-[#1a1a1a]/90 p-4 xl:hidden">

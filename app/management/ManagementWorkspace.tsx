@@ -1,11 +1,11 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
-import { TEAM_DIVISIONS, getTeamTheme } from '../../lib/teamTheme';
+import { getTeamTheme } from '../../lib/teamTheme';
+import TeamBar from './TeamBar';
 import { isStaffRole } from '../../lib/playerSummary';
 import { currentMalaysiaWeekStart, formatWeek } from '../../lib/weeklyKpi';
 
@@ -14,9 +14,6 @@ type Props = { role: Role; pending: number; sponsorsNoLogo: number };
 type TeamTodo = { n: number; tone: 'red' | 'amb' | ''; title: string; sub: string; href: string };
 type Upcoming = { id: number; match_date: string; match_time: string | null; match_type: string | null; opponent_name: string };
 
-const DIVISION_OF: Record<string, string> = Object.fromEntries(
-  Object.entries(TEAM_DIVISIONS).flatMap(([d, names]) => names.map((t) => [t, d])),
-);
 const ICONS: Record<string, ReactNode> = {
   inbox: <><path d="M4 13l2.2-7h11.6L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" /><path d="M4 13h4.5l1.2 2h4.6l1.2-2H20" /></>,
   match: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4M12 13v4M10 15h4" /></>,
@@ -103,22 +100,7 @@ export default function ManagementWorkspace({ role, pending, sponsorsNoLogo }: P
 
   return (
     <>
-      <section className="mg-team" style={{ ['--tc' as string]: theme.accent }} aria-label="Team you are working on">
-        <div className="mg-tcur">
-          <Image key={team} src={theme.logo} alt="" width={92} height={92} />
-          <div><p>Working on</p><b>{team}</b><small>{DIVISION_OF[team]}</small></div>
-        </div>
-        <div className="mg-tpick" role="radiogroup" aria-label="Team">
-          {Object.values(TEAM_DIVISIONS).flat().map((name) => {
-            const th = getTeamTheme(name);
-            return (
-              <button key={name} type="button" role="radio" aria-checked={name === team} onClick={() => setTeam(name)} style={{ ['--c' as string]: th.accent }}>
-                <Image src={th.logo} alt="" width={56} height={56} />{name.replace('DAG ', '')}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <TeamBar team={team} onChange={setTeam} />
 
       <div className="mg-grid2" style={{ ['--tc' as string]: theme.accent }}>
         <section>

@@ -79,33 +79,22 @@ export default function CoachDashboard({ activeTeam, roster, matches, onEvaluate
 
   return (
     <div className="animate-fadeIn space-y-6">
-      <header className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-6 md:p-8">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.23em] text-accent">Management workspace · {activeTeam}</p>
-            <h2 className="mt-2 text-2xl font-black uppercase md:text-3xl">Coach Dashboard</h2>
-            <p className="mt-2 max-w-2xl text-sm text-gray-300">Track evaluations, weekly player reports and team KPI trends in one place.</p>
-          </div>
-          <button type="button" disabled={loading} onClick={() => setRefreshVersion((version) => version + 1)}
-            className="rounded-lg border border-gray-600 px-4 py-2 text-xs font-black uppercase text-gray-200 hover:border-accent disabled:opacity-50">Refresh data</button>
-        </div>
-      </header>
-
-      <MonthlyPerformanceReports activeTeam={activeTeam} managementRole={managementRole} />
-
-      <CoachPlayerInformation activeTeam={activeTeam} managementRole={managementRole} />
+      <div className="flex justify-end">
+        <button type="button" disabled={loading} onClick={() => setRefreshVersion((version) => version + 1)}
+          className="min-h-10 rounded-lg border border-gray-600 px-4 text-xs font-bold text-gray-200 hover:border-accent disabled:opacity-50">{loading ? 'Refreshing…' : 'Refresh data'}</button>
+      </div>
 
       {loading ? <div role="status" className={card + ' text-sm text-gray-400'}>Loading coaching overview...</div>
       : error ? <div role="alert" className="rounded-xl border border-red-800 bg-red-950/25 p-5 text-sm text-red-300">
         Could not load coaching overview: {error}. Check Supabase access and refresh. No data was changed.
       </div> : (
         <>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <div className={card}><p className="text-xs font-bold uppercase text-gray-400">Completed matches</p><p className="mt-2 text-3xl font-black">{dashboard.matchCount}</p><p className="mt-1 text-xs text-gray-500">Registered in Match Log</p></div>
-            <div className={card}><p className="text-xs font-bold uppercase text-gray-400">Need evaluation</p><p className="mt-2 text-3xl font-black text-amber-300">{dashboard.pendingMatches.length}</p><p className="mt-1 text-xs text-gray-500">{totalEvaluated} fully evaluated</p></div>
-            <div className={card}><p className="text-xs font-bold uppercase text-gray-400">Weekly reports missing</p><p className="mt-2 text-3xl font-black text-accent">{dashboard.missingReports.length}</p><p className="mt-1 text-xs text-gray-500">Week of {formatWeek(lastWeek)} · last completed week</p></div>
-            <div className={card}><p className="text-xs font-bold uppercase text-gray-400">Latest weekly KPI</p><p className="mt-2 text-3xl font-black text-emerald-300">{latestPoint?.score == null ? '—' : latestPoint.score.toFixed(2)}</p><p className="mt-1 text-xs text-gray-500">{latestPoint ? formatWeek(latestPoint.week_start) + ' · ' + latestPoint.assessments + ' ratings' : 'No scored matches in last 8 weeks'}</p></div>
-          </div>
+          <section className="mg-strip four" aria-label="Coaching numbers">
+            <div className="mg-st"><p>Completed matches</p><b>{dashboard.matchCount}</b><span className="mg-dim">registered in Match Log</span></div>
+            <div className={`mg-st${dashboard.pendingMatches.length ? ' ping' : ''}`}><p>Need evaluation</p><b className={dashboard.pendingMatches.length ? 'hot' : undefined}>{dashboard.pendingMatches.length}</b><span className="mg-dim">{totalEvaluated} fully evaluated</span></div>
+            <div className="mg-st"><p>Weekly reports missing</p><b>{dashboard.missingReports.length}</b><span className="mg-dim">week of {formatWeek(lastWeek)}</span></div>
+            <div className="mg-st"><p>Latest weekly KPI</p><b>{latestPoint?.score == null ? '—' : latestPoint.score.toFixed(2)}</b><span className="mg-dim">{latestPoint ? formatWeek(latestPoint.week_start) + ' · ' + latestPoint.assessments + ' ratings' : 'no scored matches in 8 weeks'}</span></div>
+          </section>
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <section className={card} aria-labelledby="pending-evaluations-title">
@@ -190,6 +179,10 @@ export default function CoachDashboard({ activeTeam, roster, matches, onEvaluate
           </div>
         </>
       )}
+
+      <MonthlyPerformanceReports activeTeam={activeTeam} managementRole={managementRole} />
+
+      <CoachPlayerInformation activeTeam={activeTeam} managementRole={managementRole} />
     </div>
   );
 }

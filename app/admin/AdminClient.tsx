@@ -15,16 +15,18 @@ import UpcomingMatches from './tabs/UpcomingMatches';
 import AchievementsManager from './tabs/AchievementsManager';
 import MonthlyArchives from './tabs/MonthlyArchives';
 import { MATCH_TYPES } from './shared';
-import { getTeamTheme, themeStyle } from '../../lib/teamTheme';
-import TeamSelector from '../../lib/TeamSelector';
+import { getTeamTheme } from '../../lib/teamTheme';
+import TeamBar from '../management/TeamBar';
+import '../management/portal.css';
+import './ops.css';
 import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
-import { useSlidingPill } from '../../lib/useSlidingPill';
 import { notify, confirmDialog } from '../../lib/feedback';
 import { confirmLeaveUnsaved, hasUnsavedWork } from '../../lib/unsavedGuard';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { ImageUploadField, MultiImageUploadField } from '../../lib/ImageUploadField';
 import { sendAlert } from '../../lib/sendAlert';
+import { malaysiaToday } from '../../lib/recruitment';
 
 const MATCH_LOG_TYPES = [...MATCH_TYPES, ...ATTENDANCE_ONLY_TYPES];
 const TABS = ['Coach Dashboard', 'Guide', 'Roster', 'Match Log', 'Player Evaluation', 'Weekly Report', 'Upcoming', 'Achievements', 'Monthly Archives'] as const;
@@ -34,6 +36,24 @@ const TAB_LINKS: Record<string, Tab> = {
   dashboard: 'Coach Dashboard', guide: 'Guide', roster: 'Roster', matches: 'Match Log', evaluation: 'Player Evaluation',
   report: 'Weekly Report', upcoming: 'Upcoming', achievements: 'Achievements', archives: 'Monthly Archives',
 };
+
+const TAB_INFO: Record<Tab, { label: string; desc: string; icon: ReactNode }> = {
+  'Coach Dashboard': { label: 'Coach dashboard', desc: 'Track evaluations, weekly player reports and team KPI trends in one place.',
+    icon: <><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></> },
+  Guide: { label: 'Guide', desc: 'How to use each part of Team operations.', icon: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5M9 7h6" /></> },
+  Roster: { label: 'Roster', desc: 'Players and staff of this team.', icon: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M15 14.3c2.6-.4 5 1.2 5.6 4.2" /></> },
+  Upcoming: { label: 'Upcoming', desc: 'Scheduled matches. Enter the result after the match.', icon: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
+  'Match Log': { label: 'Match log', desc: 'Register completed matches, scores, review and screenshots.', icon: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13l2 2 4-4" /></> },
+  Achievements: { label: 'Achievements', desc: 'Trophies and titles shown on the team page.', icon: <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" /> },
+  'Player Evaluation': { label: 'Player evaluation', desc: 'Rate each player after a match.', icon: <path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z" /> },
+  'Weekly Report': { label: 'Weekly report', desc: 'Coach comments and what to improve, for each player every week.', icon: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></> },
+  'Monthly Archives': { label: 'Monthly archives', desc: 'Save and read past months of team performance.', icon: <><rect x="3" y="4" width="18" height="5" rx="1.5" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" /></> },
+};
+const TAB_GROUPS: Array<[string, Tab[]]> = [
+  ['Overview', ['Coach Dashboard', 'Guide']],
+  ['Team', ['Roster', 'Upcoming', 'Match Log', 'Achievements']],
+  ['Players', ['Player Evaluation', 'Weekly Report', 'Monthly Archives']],
+];
 
 // Throws a readable error if a Supabase call failed
 function check(res: { error: any }, label: string) {
@@ -48,7 +68,6 @@ export default function AdminPage() {
     const wanted = TAB_LINKS[new URLSearchParams(window.location.search).get('tab') || ''];
     if (wanted) setActiveTab(wanted);
   }, []);
-  const tabPill = useSlidingPill(activeTab);
   const [managementRole, setManagementRole] = useState('none');
   const canRoster = managementRole === 'owner' || managementRole === 'manager';
   const canMatches = canRoster || managementRole === 'coach';
@@ -72,7 +91,7 @@ export default function AdminPage() {
 
   // --- Completed Match Form State ---
   const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
-  const [matchDate, setMatchDate] = useState('');
+  const [matchDate, setMatchDate] = useState(malaysiaToday);
   const [matchType, setMatchType] = useState('Scrim');
   const attendanceOnlySelected = isAttendanceOnlyType(matchType);
   const [opponentName, setOpponentName] = useState('');
@@ -178,7 +197,7 @@ export default function AdminPage() {
 
   function resetMatchForm() {
     setEditingMatchId(null);
-    setMatchDate(''); setMatchType('Scrim'); setOpponentName(''); setOpponentLogo('');
+    setMatchDate(malaysiaToday()); setMatchType('Scrim'); setOpponentName(''); setOpponentLogo('');
     setDagScore('0'); setOppScore('0'); setMatchReview(''); setMatchScreenshots('');
     setResultFromSchedule(false);
   }
@@ -259,50 +278,61 @@ export default function AdminPage() {
     setEvalOpenVersion((n) => n + 1);
   }
 
-  return (
-    <main className="relative min-h-screen overflow-x-clip bg-[#0a0508] px-3 pb-24 pt-4 text-white sm:p-6 md:p-10" style={themeStyle(activeTeam)}>
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center">
-        <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#121212]/90 via-[#121212]/80 to-[#121212]" />
-        <Image key={activeTeam} src={getTeamTheme(activeTeam).logo} alt="" width={900} height={900}
-          className="z-0 w-[120vw] max-w-none object-contain opacity-10 mix-blend-lighten md:w-[70vw] md:opacity-15 md:blur-[2px]" />
-      </div>
+  const tabAllowed = (tab: Tab) => (tab !== 'Player Evaluation' || canEvaluate) && (tab !== 'Monthly Archives' || canReports)
+    && (tab !== 'Achievements' || canAchievements || managementRole === 'none');
+  const info = TAB_INFO[activeTab];
+  const teamTheme = getTeamTheme(activeTeam);
+  const leave = async (event: { preventDefault: () => void }, href: string) => {
+    if (!hasUnsavedWork()) return;
+    event.preventDefault();
+    if (await confirmLeaveUnsaved()) router.push(href);
+  };
 
-      <div className="relative z-10 mx-auto max-w-7xl">
-        {/* Navigation is separate from the wallpaper/hero visual. */}
-        <div className="mb-6 flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-gray-800 bg-[#151015]/95 p-3 shadow-xl sm:mb-8 sm:p-4 md:flex-row md:items-center">
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-3">
-            <Link href="/management" onClick={async (event) => {
-              if (!hasUnsavedWork()) return;
-              event.preventDefault();
-              if (await confirmLeaveUnsaved()) router.push('/management');
-            }} className="flex min-h-11 items-center rounded bg-gray-800/80 px-4 text-sm font-bold uppercase backdrop-blur transition-colors hover:bg-gray-700">← Management</Link>
+  return (
+    <main className="mg op" style={{ ['--tc' as string]: teamTheme.accent }}>
+      <div className="mg-shell">
+        <aside className="mg-side">
+          <div className="mg-brand">
+            <Image src="/team-logos/dag-esports.webp" width={84} height={84} alt="DAG Esports logo" />
+            <div><b>TEAM OPERATIONS</b><small>DAG Esports</small></div>
+          </div>
+          <nav className="op-nav" role="tablist" aria-label="Team operations">
+            {TAB_GROUPS.map(([group, tabs]) => (
+              <div key={group} className="op-g">
+                <p>{group}</p>
+                {tabs.filter(tabAllowed).map((tab) => (
+                  <button key={tab} type="button" role="tab" aria-selected={activeTab === tab}
+                    ref={(el) => { if (el && activeTab === tab && window.innerWidth < 1000) el.scrollIntoView({ inline: 'center', block: 'nearest' }); }}
+                    onClick={() => { void goToTab(tab, () => {
+                      if (tab === 'Player Evaluation') { setFocusEvalMatchId(null); setEvalOpenVersion((n) => n + 1); }
+                      if (tab === 'Weekly Report') setReportFocus(null);
+                    }); }}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">{TAB_INFO[tab].icon}</svg>{TAB_INFO[tab].label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <div className="op-back">
+            <Link href="/management" onClick={(e) => { void leave(e, '/management'); }}>← Management</Link>
             <AdminLogoutButton />
           </div>
-          <TeamSelector value={activeTeam} onChange={(team) => { void changeTeam(team); }} />
-        </div>
+        </aside>
 
-        <div className="mb-5 sm:mb-8">
-          <h1 className="bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-2xl font-black uppercase tracking-wide text-transparent sm:text-3xl md:text-4xl">Coaches / Manager</h1>
-          <p className="mt-1 text-xs uppercase tracking-[0.2em] text-gray-500 sm:text-sm sm:tracking-[0.3em]">{activeTeam} · {managementRole === 'none' ? 'Verifying role' : managementRole + ' access'}</p>
-        </div>
+        <div className="min-w-0">
+          <header className="mg-hero">
+            <div className="mg-hl"><Image key={activeTeam} src={teamTheme.logo} width={152} height={152} alt="" priority /></div>
+            <div>
+              <p className="mg-eyebrow">Team operations · {activeTeam}</p>
+              <h1>{info.label}</h1>
+              <p className="mg-sub">{info.desc}</p>
+              <span className="op-role"><i aria-hidden="true" /><b>{managementRole === 'none' ? 'Checking' : managementRole}</b> access</span>
+            </div>
+          </header>
 
-        {/* Tabs: one swipeable row on phones, wrapping buttons on large screens. */}
-        <div ref={tabPill.containerRef} role="tablist" aria-label="Coaching workspace tabs"
-          className="scroll-row sticky top-0 z-40 -mx-3 mb-6 flex gap-1.5 overflow-x-auto border-y border-gray-800 bg-[#151015]/85 p-2 backdrop-blur-md sm:relative sm:mx-0 sm:mb-8 sm:rounded-xl sm:border lg:flex-wrap lg:overflow-visible">
-          <span aria-hidden="true" className={`${tabPill.pillClass} bg-accent/20 ring-1 ring-accent`} style={tabPill.pillStyle} />
-          {TABS.filter((tab) => (tab !== 'Player Evaluation' || canEvaluate) && (tab !== 'Monthly Archives' || canReports)).map((tab) => (
-            <button key={tab} ref={tabPill.itemRef(tab)} type="button" role="tab" aria-selected={activeTab === tab}
-              onClick={() => { void goToTab(tab, () => {
-                if (tab === 'Player Evaluation') { setFocusEvalMatchId(null); setEvalOpenVersion((n) => n + 1); }
-                if (tab === 'Weekly Report') setReportFocus(null);
-              }); }}
-              className={`dag-press relative z-10 flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-4 text-center text-xs font-bold uppercase tracking-wide ${
-                activeTab === tab ? 'text-accent' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}>
-              {tab}
-            </button>
-          ))}
-        </div>
+          <TeamBar team={activeTeam} onChange={(team) => { void changeTeam(team); }} />
 
+          <div className="op-content" key={activeTab}>
         {activeTab === 'Coach Dashboard' && (
           <CoachDashboard activeTeam={activeTeam} roster={roster} matches={completedMatches}
             managementRole={managementRole} canEdit={canMatches} onEvaluateMatch={openMatchForEvaluation} onOpenMatchLog={() => { void goToTab('Match Log'); }}
@@ -333,18 +363,15 @@ export default function AdminPage() {
 
         {activeTab === 'Match Log' && (
           <div className="animate-fadeIn space-y-7">
-            <div className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-5 md:p-8">
-              <p className="text-xs font-bold uppercase tracking-[0.24em] text-accent">Step 1 · Register the match</p>
-              <h2 className="mt-2 text-2xl md:text-3xl font-black uppercase">Match Log</h2>
-              <p className="mt-2 text-sm text-gray-300">Scrim and Tournament matches use scores and player evaluations. Rank and MRO are attendance-only: date, attendance and screenshots, with no KPI ratings.</p>
-            </div>
-            <div className="rounded-xl border border-gray-800 bg-[#1a1a1a]/90 p-5">
-              <label className="block text-xs font-bold uppercase tracking-wider text-gray-300">Match Log type
-                <select value={matchType} disabled={editingMatchId !== null} onChange={(event) => { resetMatchForm(); setMatchType(event.target.value); }}
-                  className="mt-2 w-full max-w-md rounded-lg border border-gray-700 bg-[#121212] px-4 py-3 text-sm text-white outline-none focus:border-accent">
-                  {MATCH_LOG_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
-                </select>
-              </label>
+            <div className="op-card">
+              <p className="op-lbl">Match log type{editingMatchId !== null ? ' · locked while editing' : ''}</p>
+              <div className="op-seg" role="radiogroup" aria-label="Match log type">
+                {MATCH_LOG_TYPES.map((type) => (
+                  <button key={type} type="button" role="radio" aria-checked={matchType === type} disabled={editingMatchId !== null && matchType !== type}
+                    onClick={() => { if (type !== matchType) { resetMatchForm(); setMatchType(type); } }}>{type}</button>
+                ))}
+              </div>
+              <p className="op-hint">Scrim and Tournament use scores and player evaluations. Rank and MRO are attendance only: date, attendance and screenshots.</p>
             </div>
             {isAttendanceOnlyType(matchType) ? (
               <div className="rounded-2xl border border-gray-800 bg-[#1a1a1a]/90 p-4 shadow-xl sm:p-6 md:p-8">
@@ -361,10 +388,17 @@ export default function AdminPage() {
                   {editingMatchId && <button type="button" onClick={resetMatchForm} className="min-h-11 rounded bg-gray-700 px-4 text-xs hover:bg-gray-600">Cancel Edit</button>}
                 </div>
                 {canMatches ? <form onSubmit={handleSaveMatch} className="flex flex-col gap-5">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label className="text-xs font-bold text-gray-400">Match date<input type="date" value={matchDate} onChange={(e) => setMatchDate(e.target.value)} className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" required /></label>
-                    <label className="text-xs font-bold text-gray-400">Type<input type="text" value={matchType} readOnly className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-gray-300" /></label>
-                    <label className="text-xs font-bold text-gray-400">Opponent<input type="text" value={opponentName} placeholder="Opponent team" onChange={(e) => setOpponentName(e.target.value)} className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" required /></label>
+                    <label className="text-xs font-bold text-gray-400">Opponent<input type="text" value={opponentName} placeholder="Opponent team" onChange={(e) => {
+                      const name = e.target.value;
+                      setOpponentName(name);
+                      // Re-use the logo from an earlier match against the same opponent.
+                      if (!opponentLogo) {
+                        const seen = allMatches.find((m) => m.opponent_logo && String(m.opponent_name || '').trim().toLowerCase() === name.trim().toLowerCase());
+                        if (seen) setOpponentLogo(seen.opponent_logo);
+                      }
+                    }} className="mt-2 w-full rounded-lg border border-gray-700 bg-[#121212] px-3 py-3 text-white outline-none focus:border-accent" required /></label>
                   </div>
                   <ImageUploadField label="Opponent logo (optional)" value={opponentLogo} onChange={setOpponentLogo} kind="logo" folder="opponents" />
                   <div className="grid grid-cols-2 gap-4">
@@ -399,6 +433,8 @@ export default function AdminPage() {
             activeTeam={activeTeam} roster={roster} initialPlayerId={reportFocus?.playerId}
             initialWeekStart={reportFocus?.weekStart} />
         )}
+          </div>
+        </div>
       </div>
     </main>
   );

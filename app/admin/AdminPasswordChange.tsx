@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from 'react';
+import type React from 'react';
 import { supabase } from '../../lib/supabase';
 
 const MIN_PASSWORD_LENGTH = 6;
@@ -14,35 +15,35 @@ type PasswordFieldProps = {
   minLength?: number;
 };
 
-function PasswordField({ id, label, value, onChange, autoComplete, minLength }: PasswordFieldProps) {
+const ICON_LOCK = <><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>;
+const ICON_SHIELD = <><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z" /><path d="m9 12 2 2 4-4" /></>;
+
+function PasswordField({ id, label, value, onChange, autoComplete, minLength, hint, icon }: PasswordFieldProps & { hint?: string; icon: React.ReactNode }) {
   const [visible, setVisible] = useState(false);
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-bold text-gray-200">{label}</label>
-      <div className="relative mt-2">
-        <input
-          id={id}
-          type={visible ? 'text' : 'password'}
-          required
-          minLength={minLength}
-          autoComplete={autoComplete}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          className="block w-full rounded-xl border border-gray-700 bg-[#121212] px-4 py-3 pr-20 text-white outline-none focus:border-red-400"
-        />
-        <button
-          type="button"
-          aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
-          aria-pressed={visible}
-          onClick={() => setVisible(!visible)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-sm font-bold text-red-300 hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
-        >
-          {visible ? 'Hide' : 'Show'}
-        </button>
+      <label htmlFor={id}>{label}{hint && <small>{hint}</small>}</label>
+      <div className="mg-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>
+        <input id={id} type={visible ? 'text' : 'password'} required minLength={minLength} autoComplete={autoComplete}
+          value={value} onChange={(event) => onChange(event.target.value)} />
+        <button type="button" className="mg-show" aria-label={`${visible ? 'Hide' : 'Show'} ${label.toLowerCase()}`} aria-pressed={visible}
+          onClick={() => setVisible(!visible)}>{visible ? 'Hide' : 'Show'}</button>
       </div>
     </div>
   );
 }
+
+/** 0 = empty, 1 too weak … 4 strong. Only a hint; Supabase applies the real rules. */
+function strength(p: string) {
+  if (!p) return 0;
+  let s = p.length >= MIN_PASSWORD_LENGTH ? 1 : 0;
+  if (p.length >= 10) s++;
+  if (/\d/.test(p) && /[a-zA-Z]/.test(p)) s++;
+  if (/[^a-zA-Z0-9]/.test(p) && p.length >= 12) s++;
+  return Math.max(1, Math.min(4, s));
+}
+const STRENGTH_WORDS = ['', 'Too weak', 'Okay', 'Good', 'Strong password'];
 
 export default function AdminPasswordChange() {
   const [email, setEmail] = useState('');
@@ -104,27 +105,42 @@ export default function AdminPasswordChange() {
     }
   }
 
+  const level = strength(newPassword);
   return (
-    <section className="mx-auto max-w-xl rounded-2xl border border-red-500/25 bg-[#1a1a1a]/90 p-6 shadow-xl md:p-8">
-      <h2 className="text-2xl font-black uppercase tracking-wide text-red-400">Management Account</h2>
-      <p className="mt-2 text-sm text-gray-400">Change the password for your currently signed-in approved management account only.</p>
-      <div className="mt-5 rounded-lg border border-gray-700 bg-black/35 p-3 text-sm">
-        <span className="text-gray-400">Signed in as:</span> <span className="font-bold text-white">{email || 'Loading account...'}</span>
-      </div>
-      <form key={passwordFieldVersion} onSubmit={changePassword} className="mt-6 space-y-4">
-        <PasswordField id="current-password" label="Current password" value={currentPassword}
-          onChange={setCurrentPassword} autoComplete="current-password" />
-        <PasswordField id="new-password" label="New password (at least 6 characters)" value={newPassword}
-          onChange={setNewPassword} autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} />
-        <PasswordField id="confirm-password" label="Confirm new password" value={confirmPassword}
-          onChange={setConfirmPassword} autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} />
-        <p className="text-xs text-gray-400">Six characters is the form minimum. A longer, unique password (12+ characters) is much safer. Supabase may enforce stricter rules.</p>
-        {message && <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${success ? 'border-green-700/50 bg-green-950/25 text-green-300' : 'border-red-800/50 bg-red-950/25 text-red-300'}`}>{message}</p>}
-        <button type="submit" disabled={busy || !email} className="w-full rounded-xl bg-red-500 px-5 py-3 font-black uppercase text-black hover:bg-red-400 disabled:opacity-60">
-          {busy ? 'Updating password...' : 'Change my password'}
-        </button>
-      </form>
-      <p className="mt-5 text-xs text-gray-500">For forgotten passwords, an authorized Supabase project administrator can assist with account recovery. Never share your password with another manager.</p>
-    </section>
+    <div className="ac-grid">
+      <section className="ac-card" aria-labelledby="pw-title">
+        <h2 id="pw-title">Change password</h2>
+        <p className="s">Only for the account you are signed in with{email ? ` (${email})` : ''}.</p>
+        <form key={passwordFieldVersion} onSubmit={changePassword} className="mg-form">
+          <PasswordField id="current-password" label="Current password" value={currentPassword}
+            onChange={setCurrentPassword} autoComplete="current-password" icon={ICON_LOCK} />
+          <div>
+            <PasswordField id="new-password" label="New password" hint={`at least ${MIN_PASSWORD_LENGTH} characters`} value={newPassword}
+              onChange={setNewPassword} autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} icon={ICON_SHIELD} />
+            <div className="meter" data-s={level} aria-hidden="true"><i /><i /><i /><i /></div>
+            <p className="mtxt" aria-live="polite">{!newPassword ? 'Use 12+ characters with numbers and symbols for a strong password.'
+              : newPassword.length < MIN_PASSWORD_LENGTH ? `Too short: at least ${MIN_PASSWORD_LENGTH} characters.`
+              : STRENGTH_WORDS[level] + (level < 4 ? ' · longer with numbers and symbols is safer' : '')}</p>
+          </div>
+          <div>
+            <PasswordField id="confirm-password" label="Confirm new password" value={confirmPassword}
+              onChange={setConfirmPassword} autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} icon={ICON_SHIELD} />
+            {confirmPassword && <p className={`match ${confirmPassword === newPassword ? 'ok' : 'no'}`} aria-live="polite">
+              {confirmPassword === newPassword ? '✓ Passwords match' : 'Passwords do not match yet'}</p>}
+          </div>
+          {message && <p role="status" className={success ? 'ok-msg' : 'mg-err'}>{message}</p>}
+          <button type="submit" disabled={busy || !email} className="mg-btn">{busy ? 'Updating password…' : 'Change my password'}</button>
+        </form>
+      </section>
+      <section className="ac-card" aria-labelledby="safe-title">
+        <h2 id="safe-title">Keep your account safe</h2>
+        <ul className="tips">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true">{ICON_LOCK}</svg><span>Use a long, unique password (12+ characters). Don&apos;t reuse one from another site.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" /><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M17 8l4 4M21 8l-4 4" /></svg><span>Never share your password with another manager or coach.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg><span>Forgot your password? An authorized Supabase project administrator can help recover the account.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" /></svg><span>On a shared phone or computer, always log out when you finish.</span></li>
+        </ul>
+      </section>
+    </div>
   );
 }

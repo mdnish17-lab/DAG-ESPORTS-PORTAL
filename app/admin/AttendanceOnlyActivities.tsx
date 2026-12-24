@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { confirmDialog } from '../../lib/feedback';
 import { MultiImageUploadField } from '../../lib/ImageUploadField';
+import { malaysiaToday } from '../../lib/recruitment';
 
 export const ATTENDANCE_ONLY_TYPES = ['Rank', 'MLBB Rising Open (MRO)'] as const;
 export type AttendanceOnlyType = (typeof ATTENDANCE_ONLY_TYPES)[number];
@@ -42,7 +43,7 @@ const screenshotLinks = (value: string | null) =>
 
 export default function AttendanceOnlyActivities({ activeTeam, roster, activityType, canDelete }: Props) {
   const [activities, setActivities] = useState<Activity[]>([]);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(malaysiaToday);
   const [screenshots, setScreenshots] = useState('');
   const [attendance, setAttendance] = useState<Record<number, AttendanceStatus | ''>>({});
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -100,7 +101,7 @@ export default function AttendanceOnlyActivities({ activeTeam, roster, activityT
 
   function reset() {
     setEditingId(null);
-    setDate('');
+    setDate(malaysiaToday());
     setScreenshots('');
     setAttendance({});
   }
