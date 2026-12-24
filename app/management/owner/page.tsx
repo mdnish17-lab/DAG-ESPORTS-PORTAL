@@ -1,10 +1,66 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { requireDagOwner } from '../../../lib/require-dag-owner';
 import { createClient } from '../../../lib/supabase-server';
-export default async function OwnerHQ(){
- await requireDagOwner();
- const db=await createClient();
- const [requests,partners,players,matches]=await Promise.all([db.from('dag_portal_requests').select('id',{count:'exact',head:true}).eq('status','pending'),db.from('dag_partners').select('id',{count:'exact',head:true}).eq('published',true),db.from('players').select('id',{count:'exact',head:true}),db.from('matches').select('id',{count:'exact',head:true})]);
- const workspaces=[{href:'/management/owner/recruitment',label:'PRIVATE INBOX',name:'Application Inbox',desc:'Player, manager and coach applications. Managers and coaches can open it too.'},{href:'/management/owner/sponsors',label:'PUBLIC SHOWCASE',name:'Sponsor Management',desc:'Add, edit, upload logos, publish or remove official sponsors.'},{href:'/management/admin',label:'WEBSITE',name:'Website Administration',desc:'Manage the owner profile, team introductions and Hall of Fame.'}];
- return <main className="min-h-screen w-full bg-[#0b0909] px-3 py-6 sm:px-4 sm:py-10 text-white"><div className="mx-auto max-w-6xl"><Link href="/management" className="text-red-300">← Management</Link><header className="mt-6 rounded-3xl border border-red-500/25 bg-[#201313] p-4 sm:p-10"><p className="text-xs font-bold uppercase tracking-widest text-amber-300">Owner only</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">Organization HQ</h1><p className="mt-3 text-gray-300">Your organization overview and dedicated workspaces.</p></header><div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">{[['Players',players.count],['Matches',matches.count],['Pending applications',requests.count],['Published sponsors',partners.count]].map(([label,count])=><div key={label} className="dag-dashboard-panel"><p className="text-xs text-gray-400">{label}</p><p className="mt-2 text-3xl font-black">{count??'—'}</p></div>)}</div>{(requests.error||partners.error)&&<p role="alert" className="mt-4 text-sm text-red-300">New workspace data is unavailable. Check database setup.</p>}<section className="mt-8"><h2 className="text-2xl font-black">Owner workspaces</h2><div className="mt-4 grid gap-4 md:grid-cols-2">{workspaces.map(w=><Link key={w.href} href={w.href} className="dag-dashboard-panel block hover:border-red-400/60"><p className="text-xs font-bold tracking-widest text-amber-300">{w.label}</p><h3 className="mt-3 text-xl font-black sm:text-2xl">{w.name}</h3><p className="mt-2 text-sm leading-6 text-gray-400">{w.desc}</p><p className="mt-5 text-sm font-bold text-red-300">Open workspace →</p></Link>)}</div></section></div></main>;
+import '../portal.css';
+
+const ARROW = <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+
+export default async function OwnerHQ() {
+  await requireDagOwner();
+  const db = await createClient();
+  const [requests, partners, players, matches] = await Promise.all([
+    db.from('dag_portal_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    db.from('dag_partners').select('id', { count: 'exact', head: true }).eq('published', true),
+    db.from('players').select('id', { count: 'exact', head: true }),
+    db.from('matches').select('id', { count: 'exact', head: true }),
+  ]);
+  const pending = requests.count ?? 0;
+  const live = partners.count ?? 0;
+  const workspaces = [
+    { href: '/management/owner/recruitment', label: 'Private inbox', name: 'Application Inbox', desc: 'Player, manager and coach applications. Managers and coaches can open it too.', tag: pending ? `${pending} new` : '', hot: true },
+    { href: '/management/owner/sponsors', label: 'Public showcase', name: 'Sponsor Management', desc: 'Add, edit, upload logos, publish or remove official sponsors.', tag: `${live} live`, hot: false },
+    { href: '/management/admin', label: 'Website', name: 'Website Administration', desc: 'Manage the owner profile, team introductions and Hall of Fame.', tag: '', hot: false },
+  ];
+  const n = (v: number | null) => (v == null ? '—' : v);
+
+  return (
+    <main className="mg">
+      <div className="mg-wrap">
+        <Link href="/management" className="mg-back">← Management</Link>
+        <header className="mg-hero">
+          <div className="mg-hl"><Image src="/team-logos/dag-esports.webp" width={152} height={152} alt="DAG Esports logo" priority /></div>
+          <div>
+            <p className="mg-eyebrow">Owner only</p>
+            <h1>Organization HQ</h1>
+            <p className="mg-sub">Your organization overview and dedicated workspaces.</p>
+          </div>
+        </header>
+
+        <div className="mg-sh"><h2>Overview</h2></div>
+        <section className="mg-strip four" aria-label="Organization statistics">
+          <div className="mg-st"><p>Players</p><b>{n(players.count)}</b></div>
+          <div className="mg-st"><p>Matches</p><b>{n(matches.count)}</b></div>
+          <Link href="/management/owner/recruitment" className={`mg-st${pending ? ' ping' : ''}`}>
+            <p>Pending applications</p><b className={pending ? 'hot' : undefined}>{n(requests.count)}</b>{pending > 0 && <span className="mg-go">Review →</span>}
+          </Link>
+          <div className="mg-st"><p>Published sponsors</p><b>{n(partners.count)}</b></div>
+        </section>
+        {(requests.error || partners.error) && <p role="alert" className="mg-warn">New workspace data is unavailable. Check database setup.</p>}
+
+        <div className="mg-sh"><h2>Owner workspaces</h2><span>{workspaces.length}</span></div>
+        <section className="mg-ws">
+          {workspaces.map((w, i) => (
+            <Link key={w.href} href={w.href} className="mg-w">
+              <div className="mg-wt"><span className="mg-num">{String(i + 1).padStart(2, '0')}</span>{w.tag && <span className={`mg-tag${w.hot ? '' : ' n'}`}>{w.tag}</span>}</div>
+              <p className="mg-wl">{w.label}</p>
+              <h3>{w.name}</h3>
+              <p className="d">{w.desc}</p>
+              <span className="mg-arrow">Open workspace {ARROW}</span>
+            </Link>
+          ))}
+        </section>
+      </div>
+    </main>
+  );
 }
