@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { themeStyle, TEAM_DIVISIONS, TEAMS as HERO_TEAMS, getTeamTheme } from '../lib/teamTheme';
 import DagHomeNavigation from '../lib/DagHomeNavigation';
 import RemoteImage from '../lib/RemoteImage';
-import SponsorLogo from '../lib/SponsorLogo';
 import TeamLogo from '../lib/TeamLogo';
 import HeroEffects from '../lib/HeroEffects';
 import PlayerOfMonthSection from '../lib/PlayerOfMonthSection';
 import { createPublicClient } from '../lib/supabase-public';
 import { teamHref } from '../lib/site';
 import { T, type TKey } from '../lib/i18n';
+import { DISCORD_PATH, WHATSAPP_COMMUNITY } from '../lib/community';
+import './home.css';
 
 // Rendered on the server and cached; refreshed at most once a minute,
 // so visitors get a finished page instead of a "Loading..." flash.
@@ -45,17 +46,23 @@ const displayDate = (value: string) => {
   return isNaN(d.getTime()) ? value : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 };
 
+/** Medal for a placement: champion gold, runner-up silver, third bronze. */
+function medalOf(placement: string) {
+  const p = (placement || '').toLowerCase();
+  if (p.includes('runner') || p.includes('2nd') || p.includes('second')) return { icon: '🥈', cls: 'silver' };
+  if (p.includes('3rd') || p.includes('third')) return { icon: '🥉', cls: 'bronze' };
+  if (p.includes('champion') || p.includes('1st') || p.includes('winner')) return { icon: '🥇', cls: '' };
+  return { icon: '🏆', cls: '' };
+}
+
 async function loadHome() {
   const supabase = createPublicClient();
-  const [site, selections, achievements, intros, partners, playerCount, matchCount] = await Promise.all([
+  const [site, selections, achievements, intros, partners] = await Promise.all([
     supabase.from('dag_site_profile').select('intro_title,intro_body,ladies_intro,montrix_intro,owner_name,owner_title,owner_bio,owner_photo_url').eq('id', 1).maybeSingle(),
     supabase.from('dag_hall_of_fame').select('achievement_id,featured_order').order('featured_order').order('achievement_id'),
     supabase.from('team_achievements').select('id,team,date,placement,tournament,venue,image_url'),
     supabase.from('dag_team_introductions').select('team,intro'),
     supabase.from('dag_partners').select('id,name,category,description,website,logo_url').eq('published',true).order('name'),
-    // Head-only counts: no rows are downloaded, only the totals.
-    supabase.from('public_player_profiles').select('id', { count: 'exact', head: true }).not('role', 'ilike', 'coach').not('role', 'ilike', 'manager'),
-    supabase.from('matches').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
   ]);
   const profile: SiteProfile = { ...fallback, ...(site.data || {}) };
   const teamIntros: Record<string, string> = intros.error ? {} : Object.fromEntries((intros.data || []).map(({ team, intro }) => [team, intro]));
@@ -64,27 +71,21 @@ async function loadHome() {
     const achievementMap = new Map(((achievements.data || []) as Achievement[]).map((item) => [item.id, item]));
     featured = ((selections.data || []) as Featured[]).map((row) => achievementMap.get(row.achievement_id)).filter((row): row is Achievement => !!row);
   }
-  const stats = {
-    teams: Object.values(TEAM_DIVISIONS).flat().length,
-    players: playerCount.count ?? 0,
-    matches: matchCount.count ?? 0,
-    trophies: achievements.error ? 0 : (achievements.data || []).length,
-  };
-  return { profile, teamIntros, featured, partners: partners.data || [], stats };
+  return { profile, teamIntros, featured, partners: partners.data || [] };
 }
 
 export default async function DagEsportsHome() {
-  const { profile, teamIntros, featured, partners, stats } = await loadHome();
-  // Real numbers; Trophies only appears once there is at least one.
-  const heroStats: Array<[number, string]> = [[stats.teams, 'Teams'], [stats.players, 'Players'], [stats.matches, 'Matches played']];
-  if (stats.trophies > 0) heroStats.push([stats.trophies, 'Trophies']);
+  const { profile, teamIntros, featured, partners } = await loadHome();
   const year = new Date().getFullYear();
+  // Title sponsor: one marked "title" in its category, otherwise the first published sponsor.
+  const titleSponsor = partners.find((p) => (p.category || '').toLowerCase().includes('title')) || partners[0] || null;
+  const otherSponsors = partners.filter((p) => p !== titleSponsor);
 
   return (
     <main className="dag-public-home relative min-h-screen overflow-x-clip bg-[#090808] text-white">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[760px] bg-[radial-gradient(ellipse_at_top,rgba(235,49,41,0.23),transparent_63%)]" />
       <div className="relative z-10 mx-auto max-w-7xl px-3 pb-8 pt-4 sm:px-6 sm:pt-10 md:pb-24 md:pt-16">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3"><Link href="/" className="flex min-w-0 items-center gap-2 text-sm font-black tracking-wide sm:gap-3 sm:text-base"><TeamLogo team="DAG Esports" size={42} priority/> DE ANT GAMING</Link><div className="flex min-w-0 flex-wrap gap-2 text-xs font-bold">{partners.length > 0 && <Link href="#dag-partners" className="rounded-lg border border-white/15 px-3 py-3">Partners</Link>}<Link href="/join" className="rounded-lg bg-red-700 px-4 py-3">Join DAG</Link></div></header>
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3"><Link href="/" className="flex min-w-0 items-center gap-2 text-sm font-black tracking-wide sm:gap-3 sm:text-base"><TeamLogo team="DAG Esports" size={42} priority/> DE ANT GAMING</Link><div className="flex min-w-0 flex-wrap gap-2 text-xs font-bold"><Link href="#dag-partners" className="rounded-lg border border-white/15 px-3 py-3">Sponsors</Link><Link href="/join" className="rounded-lg bg-red-700 px-4 py-3">Join DAG</Link></div></header>
         <HeroEffects />
         <section id="dag-hero" aria-labelledby="dag-title" className="dag-hero relative isolate overflow-hidden rounded-3xl border p-4 sm:p-10 lg:p-16">
           <div aria-hidden="true" className="dag-hero-wash pointer-events-none absolute inset-0 -z-10" />
@@ -108,7 +109,6 @@ export default async function DagEsportsHome() {
               <div className="dag-hero-rail mt-4" role="group" aria-label="Show a team">{HERO_TEAMS.map((t, i) => <button key={t} type="button" data-hero-pick={i} aria-label={t} aria-current={i === 0} style={{ ['--c' as string]: getTeamTheme(t).accent }}><TeamLogo team={t} size={44} alt="" className="h-full w-full ring-0" /><i aria-hidden="true"><s /></i></button>)}</div>
             </div>
           </div>
-          <div className={`mt-5 grid ${heroStats.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-1.5 border-t border-white/10 pt-4 sm:mt-9 sm:gap-4 sm:pt-6`}>{heroStats.map(([n,label])=><div key={label} className="dag-hero-stat min-w-0 rounded-xl bg-black/30 px-1 py-3 text-center sm:p-5 sm:text-left"><p className="text-2xl font-black text-red-300 sm:text-4xl">{n}</p><p className="text-[9px] uppercase text-gray-400 min-[380px]:text-[10px] sm:text-xs sm:tracking-wide">{label}</p></div>)}</div>
         </section>
         <DagHomeNavigation />
 
@@ -155,46 +155,79 @@ export default async function DagEsportsHome() {
 
 
         {featured.length > 0 && (
-        <section id="dag-hall-of-fame" className="mt-16 scroll-mt-24">
-          <div className="text-center">
-            <p className="text-xs font-black uppercase tracking-[0.25em] text-amber-300"><T k="home.legacy" /></p>
-            <h2 className="mt-2 text-3xl font-black uppercase sm:text-4xl">🏆 DAG <T k="nav.hallOfFame" /></h2>
-            <p className="mt-3 text-sm text-gray-400"><T k="home.hofIntro" /></p>
-          </div>
-
-          <div className="dag-reveal mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {featured.map((achievement) => (
-                  <article key={achievement.id} className="dag-card overflow-hidden rounded-2xl border border-amber-600/30 bg-[#171317] [--accent-glow:rgba(245,158,11,0.35)]">
-                    <RemoteImage src={achievement.image_url} alt={achievement.tournament + ' achievement photo'}
-                      width={500} height={240} className="h-44 w-full object-cover" />
-                    <div className="p-5">
-                      <p className="text-[11px] font-black uppercase tracking-widest text-amber-300">{achievement.placement}</p>
-                      <h3 className="mt-2 text-lg font-black">{achievement.tournament}</h3>
-                      <p className="mt-2 text-xs text-gray-400">{achievement.team} · {displayDate(achievement.date)}</p>
-                      {achievement.venue && <p className="mt-1 text-xs text-gray-500">{achievement.venue}</p>}
+        <section id="dag-hall-of-fame" className="dag-reveal mt-16 scroll-mt-24">
+          <div className="hm-hall">
+            <div className="hm-sh" style={{ ['--hm-c' as string]: '#ffc94a' }}><p><T k="home.legacy" /></p><h2>🏆 DAG <T k="nav.hallOfFame" /></h2></div>
+            <p className="hm-lead"><T k="home.hofIntro" /></p>
+            <div className="hm-hofs">
+              {featured.map((achievement) => {
+                const tier = medalOf(achievement.placement);
+                return (
+                  <article key={achievement.id} className={`hm-hof ${tier.cls}`}>
+                    <div className="hm-hph">
+                      <RemoteImage src={achievement.image_url} alt={achievement.tournament + ' achievement photo'} width={500} height={320}
+                        fallback={null} />
+                      <span className="hm-hmed" aria-hidden="true">{tier.icon}</span>
+                      {getTeamTheme(achievement.team) && <span className="hm-hteam"><TeamLogo team={achievement.team} size={52} alt={achievement.team + ' logo'} className="h-full w-full ring-0" /></span>}
+                    </div>
+                    <div className="hm-hb">
+                      <span className="hm-hpl">{achievement.placement}</span>
+                      <h3>{achievement.tournament}</h3>
+                      <p>{achievement.team} · {displayDate(achievement.date)}</p>
+                      {achievement.venue && <small>📍 {achievement.venue}</small>}
                     </div>
                   </article>
-                ))}
-              </div>
-        </section>
-        )}
-
-        {partners.length > 0 && (
-        <section id="dag-partners" aria-labelledby="partners-title" className="mt-16 scroll-mt-24 rounded-3xl border border-amber-500/20 bg-gradient-to-b from-[#1b150e] to-[#100d0d] p-3 text-center sm:p-10">
-          <p className="text-xs font-black uppercase tracking-[.28em] text-amber-300">Proudly supported by</p>
-          <h2 id="partners-title" className="mt-3 text-2xl font-black uppercase sm:text-4xl">Our Sponsors &amp; Partners</h2>
-          <p className="mt-3 text-sm leading-6 text-gray-400">Recognizing the official brands supporting DAG Esports.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3 sm:gap-5">
-            {partners.map(p => <article key={p.id} className="flex w-full min-w-0 max-w-[240px] flex-col items-center rounded-2xl border border-white/10 bg-black/30 p-3 min-[400px]:w-[calc(50%-0.5rem)] sm:w-56 sm:p-6">
-              <SponsorLogo name={p.name} src={p.logo_url}/>
-              <h3 className="mt-4 max-w-full break-words text-sm font-black text-white">{p.name}</h3>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-amber-300">{p.category}</p>
-              {p.description && <p className="mt-2 break-words text-xs leading-5 text-gray-400">{p.description}</p>}
-              {p.website?.startsWith('https://') && <a href={p.website} target="_blank" rel="noopener noreferrer" className="mt-auto pt-3 text-xs font-bold text-amber-200 hover:underline">Visit website ↗</a>}
-            </article>)}
+                );
+              })}
+            </div>
           </div>
         </section>
         )}
+
+        <section id="dag-partners" aria-labelledby="partners-title" className="dag-reveal mt-16 scroll-mt-24">
+          <div className="hm-spon">
+            <div className="hm-sh" style={{ ['--hm-c' as string]: '#ffc94a' }}><p>Proudly supported by</p><h2 id="partners-title">🤝 Our sponsors</h2></div>
+            <p className="hm-lead">Big thanks to the brands backing DE ANT GAMING. Every scrim, jersey and tournament entry is powered by you.</p>
+            {titleSponsor && (
+              <div className="hm-sfeat">
+                <div className={`hm-slogo big${titleSponsor.logo_url ? ' has' : ''}`}>
+                  {titleSponsor.logo_url ? <RemoteImage src={titleSponsor.logo_url} alt={titleSponsor.name + ' logo'} width={110} height={110} fallback={<>LOGO</>} /> : <>LOGO</>}
+                </div>
+                <div>
+                  <span className="hm-stier">★ {titleSponsor.category || 'Title sponsor'}</span>
+                  <b>{titleSponsor.name}</b>
+                  {titleSponsor.description && <p>{titleSponsor.description}</p>}
+                  {titleSponsor.website?.startsWith('https://') && <a href={titleSponsor.website} target="_blank" rel="noopener noreferrer" className="hm-slink">Visit sponsor →</a>}
+                </div>
+              </div>
+            )}
+            <div className="hm-sgrid">
+              {otherSponsors.map((p) => {
+                const inner = (<>
+                  <div className={`hm-slogo${p.logo_url ? ' has' : ''}`}>{p.logo_url ? <RemoteImage src={p.logo_url} alt={p.name + ' logo'} width={64} height={64} fallback={<>LOGO</>} /> : <>LOGO</>}</div>
+                  <b>{p.name}</b><small>{p.category || 'Official partner'}</small>
+                </>);
+                return p.website?.startsWith('https://')
+                  ? <a key={p.id} className="hm-scard" href={p.website} target="_blank" rel="noopener noreferrer">{inner}</a>
+                  : <div key={p.id} className="hm-scard">{inner}</div>;
+              })}
+              <a className="hm-scard open" href="#dag-community">
+                <div className="hm-slogo">＋</div><b>Your brand here</b><small>Become a sponsor</small>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section id="dag-community" aria-labelledby="community-title" className="dag-reveal mt-16 scroll-mt-24">
+          <div className="hm-comm">
+            <div className="hm-sh" style={{ ['--hm-c' as string]: '#ff8a5c' }}><p>DAG family</p><h2 id="community-title">Join our community</h2></div>
+            <p className="hm-lead">Scrims, tryout news, match day hype and announcements. Hang out with DAG players, coaches and fans.</p>
+            <div className="hm-ccards">
+              <a className="hm-cc dc" href={DISCORD_PATH} target="_blank" rel="noopener noreferrer"><img src="/community/discord.png" alt="" width={54} height={54} /><span><b>Discord server</b><small>Voice chat, scrim calls and team channels</small></span><em>Join →</em></a>
+              <a className="hm-cc wa" href={WHATSAPP_COMMUNITY} target="_blank" rel="noopener noreferrer"><img src="/community/whatsapp.png" alt="" width={54} height={54} /><span><b>WhatsApp community</b><small>Announcements and quick updates</small></span><em>Join →</em></a>
+            </div>
+          </div>
+        </section>
 
         <section id="about-owner" className="dag-reveal mt-12 scroll-mt-24 rounded-3xl border border-gray-800 bg-[#171313]/90 p-5 sm:p-8">
           <p className="text-xs font-black uppercase tracking-[0.25em] text-red-400">About DAG</p>

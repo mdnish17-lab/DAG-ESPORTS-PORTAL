@@ -72,10 +72,19 @@ export function whatsappNumber(phone: string | null | undefined): string {
   return '60' + d;
 }
 
-export function whatsappLink(phone: string | null | undefined, name: string): string {
+/** Prefilled WhatsApp message sent from the Application Inbox (same for every status). */
+export function whatsappMessage(name: string, reviewerRole: string, position: string, discordUrl: string): string {
+  const role = reviewerRole ? reviewerRole.charAt(0).toUpperCase() + reviewerRole.slice(1) : 'team';
+  return `Hi ${name}, I'm DAG's ${role}. Thanks for applying to DE ANT GAMING as a ${position}! `
+    + "We've received your application and would like to get to know you a bit more. "
+    + 'Are you free for a short chat this week? '
+    + `Meanwhile, join our Discord: ${discordUrl}`;
+}
+
+export function whatsappLink(phone: string | null | undefined, name: string, message?: string): string {
   const n = whatsappNumber(phone);
   if (!n) return '';
-  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(`Hi ${name}, this is DAG Esports about your application.`);
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(message || `Hi ${name}, this is DAG Esports about your application.`);
 }
 
 /** "+60 12-345 6789"-style text for showing a number. */
@@ -136,10 +145,25 @@ export function rosterDraftFrom(a: AppLike): RosterDraft {
   const role = a.kind === 'coach' ? 'Coach' : a.kind === 'manager' ? 'Manager' : (ROSTER_ROLES as readonly string[]).includes(a.player_role ?? '') ? a.player_role! : '';
   const team = (ROSTER_TEAMS as readonly string[]).includes(a.team ?? '') ? a.team! : '';
   return {
-    team, role, ign: (ign ?? '').trim(), full_name: (a.real_name ?? '').trim(), date_of_birth: a.birth_date ?? '',
-    stay: [a.town, a.state].map((v) => (v ?? '').trim()).filter(Boolean).join(', '),
+    team, role, ign: (ign ?? '').trim(), full_name: tidyName(a.real_name), date_of_birth: a.birth_date ?? '',
+    stay: tidyName([a.town, a.state].map((v) => (v ?? '').trim()).filter(Boolean).join(', ')),
     mlbb_id: a.kind === 'manager' ? '' : a.mlbb_id ?? '', mlbb_server: a.kind === 'manager' ? '' : a.server_id ?? '',
     main_hero: a.kind === 'recruitment' ? ((a.favourite_heroes ?? '').split(/[,/\n]/)[0] ?? '').trim().toUpperCase() : '',
     achievements: (a.achievements ?? '').trim(),
   };
+}
+
+/* ---------- Neat names for display ---------- */
+const NAME_LOWER = new Set(['bin', 'binti', 'bte', 'bt', 'b.', 'bt.', 'a/l', 'a/p', 'al', 'ap', '@', 'van', 'de', 'der', 'dos', 'da']);
+/**
+ * Tidy capitals for real names and places: "muhammad izz BIN ahmad" → "Muhammad Izz bin Ahmad",
+ * "melaka tengah" → "Melaka Tengah". Words with digits are left alone. Display only; the saved text is unchanged.
+ */
+export function tidyName(value: string | null | undefined): string {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').split(' ').map((w, i) => {
+    if (!w || /\d/.test(w)) return w;
+    const low = w.toLowerCase();
+    if (i > 0 && NAME_LOWER.has(low)) return low;
+    return low.replace(/(^|[-'’(])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+  }).join(' ');
 }

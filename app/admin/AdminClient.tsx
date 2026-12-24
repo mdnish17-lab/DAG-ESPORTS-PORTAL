@@ -29,6 +29,11 @@ import { sendAlert } from '../../lib/sendAlert';
 const MATCH_LOG_TYPES = [...MATCH_TYPES, ...ATTENDANCE_ONLY_TYPES];
 const TABS = ['Coach Dashboard', 'Guide', 'Roster', 'Match Log', 'Player Evaluation', 'Weekly Report', 'Upcoming', 'Achievements', 'Monthly Archives'] as const;
 type Tab = (typeof TABS)[number];
+/** Links from the Management overview open a tab directly: /management/coaches?tab=roster */
+const TAB_LINKS: Record<string, Tab> = {
+  dashboard: 'Coach Dashboard', guide: 'Guide', roster: 'Roster', matches: 'Match Log', evaluation: 'Player Evaluation',
+  report: 'Weekly Report', upcoming: 'Upcoming', achievements: 'Achievements', archives: 'Monthly Archives',
+};
 
 // Throws a readable error if a Supabase call failed
 function check(res: { error: any }, label: string) {
@@ -39,6 +44,10 @@ export default function AdminPage() {
   const router = useRouter();
   const { team: activeTeam, setTeam: setActiveTeam, ready: teamReady } = useActiveTeam({ syncUrl: false });
   const [activeTab, setActiveTab] = useState<Tab>('Coach Dashboard');
+  useEffect(() => {
+    const wanted = TAB_LINKS[new URLSearchParams(window.location.search).get('tab') || ''];
+    if (wanted) setActiveTab(wanted);
+  }, []);
   const tabPill = useSlidingPill(activeTab);
   const [managementRole, setManagementRole] = useState('none');
   const canRoster = managementRole === 'owner' || managementRole === 'manager';

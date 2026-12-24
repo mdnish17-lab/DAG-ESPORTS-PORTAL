@@ -1,60 +1,156 @@
 'use client';
 
 import Image from 'next/image';
-import type { ReactNode } from 'react';
-import TeamNavigation from './TeamNavigation';
-import TeamSelector from './TeamSelector';
-import TeamLogo from './TeamLogo';
-import { getTeamTheme, themeStyle } from './teamTheme';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { TEAM_DIVISIONS, getTeamTheme, themeStyle } from './teamTheme';
+import { teamHref } from './site';
+import { useT, type TKey } from './i18n';
+import './team-pages.css';
 
 type Props = {
   team: string;
   onTeamChange: (team: string) => void;
-  /** Page name under the team title, e.g. "Roster". */
+  /** Page name, used for screen readers. */
   section: string;
   /** Route of this page, highlights the active tab. */
   current: string;
-  /** Optional extra layer drawn over the wallpaper (Evaluation uses a rating glow). */
+  /** Kept for older callers; the new design does not draw an extra backdrop. */
   backdrop?: ReactNode;
   children: ReactNode;
 };
 
+const TABS: Array<{ href: string; key: TKey; icon: string }> = [
+  { href: '/team-performance', key: 'nav.performance', icon: '📊' },
+  { href: '/roster', key: 'nav.roster', icon: '👥' },
+  { href: '/achievement', key: 'nav.achievement', icon: '🏆' },
+  { href: '/evaluation', key: 'nav.evaluation', icon: '⭐' },
+];
+
+const DIVISION_OF: Record<string, string> = Object.fromEntries(
+  Object.entries(TEAM_DIVISIONS).flatMap(([division, names]) => names.map((name) => [name, division])),
+);
+
+/** Sideways team row: arrows, edge fades, mouse drag and wheel scrolling. */
+function TeamRail({ team, onTeamChange }: { team: string; onTeamChange: (team: string) => void }) {
+  const railRef = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState({ fits: true, atStart: true, atEnd: true });
+  const drag = useRef({ down: false, moved: false, x: 0, left: 0 });
+
+  const update = useCallback(() => {
+    const r = railRef.current;
+    if (!r) return;
+    const max = r.scrollWidth - r.clientWidth;
+    setState({ fits: max <= 2, atStart: r.scrollLeft <= 2, atEnd: r.scrollLeft >= max - 2 });
+  }, []);
+
+  useEffect(() => {
+    const r = railRef.current;
+    if (!r) return;
+    update();
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && r.scrollWidth > r.clientWidth) {
+        e.preventDefault();
+        r.scrollLeft += e.deltaY;
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drag.current.down) return;
+      const dx = e.clientX - drag.current.x;
+      if (Math.abs(dx) > 4) { drag.current.moved = true; r.classList.add('drag'); }
+      r.scrollLeft = drag.current.left - dx;
+    };
+    const onUp = () => { if (drag.current.down) { drag.current.down = false; r.classList.remove('drag'); } };
+    r.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('resize', update);
+    return () => {
+      r.removeEventListener('wheel', onWheel);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('resize', update);
+    };
+  }, [update]);
+
+  // Keep the chosen team in view.
+  useEffect(() => {
+    const on = railRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    on?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    update();
+  }, [team, update]);
+
+  const step = () => Math.max(160, (railRef.current?.clientWidth || 300) * 0.7);
+  const cls = ['tp-railwrap', state.fits ? 'fits' : '', state.atStart ? 'at-start' : '', state.atEnd ? 'at-end' : ''].join(' ');
+
+  return (
+    <>
+      <div className={cls}>
+        <button type="button" className="tp-arr l" aria-label="Scroll teams left" onClick={() => railRef.current?.scrollBy({ left: -step(), behavior: 'smooth' })}>‹</button>
+        <div ref={railRef} className="tp-rail" role="group" aria-label="Choose team" onScroll={update}
+          onPointerDown={(e) => { if (e.pointerType !== 'mouse') return; drag.current = { down: true, moved: false, x: e.clientX, left: railRef.current?.scrollLeft || 0 }; }}
+          onClickCapture={(e) => { if (drag.current.moved) { e.stopPropagation(); e.preventDefault(); drag.current.moved = false; } }}>
+          {Object.values(TEAM_DIVISIONS).flat().map((name) => {
+            const theme = getTeamTheme(name);
+            return (
+              <button key={name} type="button" aria-pressed={name === team} onClick={() => onTeamChange(name)}
+                style={{ ['--c' as string]: theme.accent }}>
+                <Image src={theme.logo} alt="" width={68} height={68} sizes="34px" draggable={false} />
+                {name.replace('DAG ', '')}
+              </button>
+            );
+          })}
+        </div>
+        <button type="button" className="tp-arr r" aria-label="Scroll teams right" onClick={() => railRef.current?.scrollBy({ left: step(), behavior: 'smooth' })}>›</button>
+      </div>
+      <p className="tp-rhint">← Swipe or tap the arrows to see all teams →</p>
+    </>
+  );
+}
+
 /**
  * Shared layout for Team Performance, Roster, Achievement and Evaluation:
- * wallpaper, team switcher, team banner and tabs. One place to tune mobile layout.
+ * team row, team banner and tabs, in the team's colours.
  */
-export default function TeamPageShell({ team, onTeamChange, section, current, backdrop, children }: Props) {
+export default function TeamPageShell({ team, onTeamChange, section, current, children }: Props) {
+  const t = useT();
   const theme = getTeamTheme(team);
+  const division = DIVISION_OF[team] || '';
   return (
-    <main className="relative flex min-h-screen flex-col items-center overflow-x-clip bg-[#0a0508] px-4 pb-24 pt-6 text-white sm:px-6 sm:pt-10 md:px-10 md:pt-16" style={themeStyle(team)}>
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 flex items-center justify-center">
-        <div className="absolute inset-0 z-10 bg-gradient-to-b from-[#121212]/90 via-[#121212]/80 to-[#121212]" />
-        {/* Blur is GPU-heavy on phones, so it is only applied from the md breakpoint up. */}
-        <Image key={team} src={theme.logo} alt="" width={900} height={900} sizes="(min-width: 768px) 70vw, 120vw"
-          className="z-0 w-[120vw] max-w-none object-contain opacity-10 mix-blend-lighten md:w-[70vw] md:opacity-15 md:blur-[2px]" />
-        {backdrop}
-      </div>
-
-      <div className="relative z-10 flex w-full max-w-5xl min-w-0 flex-col items-center">
-        <div className="mb-4 flex w-full justify-center sm:mb-6">
-          <TeamSelector value={team} onChange={onTeamChange} />
+    <main className="tp" style={themeStyle(team)} aria-label={`${team} · ${section}`}>
+      <div className="tp-wrap">
+        <div className="tp-top">
+          <Link href="/" className="tp-back">← {t('nav.home')}</Link>
+          <nav className="tp-links" aria-label="More">
+            <Link href="/app" aria-label="App and alerts" title="App & alerts">🔔</Link>
+            <Link href="/management" className="mg">{t('nav.management')}</Link>
+          </nav>
         </div>
 
-        <header className="relative mb-6 flex w-full flex-col-reverse items-center justify-between gap-4 overflow-hidden rounded-2xl border border-accent/30 bg-accent-deep/80 p-5 text-center shadow-[0_10px_50px_var(--accent-glow-soft)] backdrop-blur-md sm:mb-8 sm:p-8 md:flex-row md:gap-8 md:p-10 md:text-left">
-          <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-64 w-64 rounded-full bg-accent/20 blur-3xl" />
-          <div className="relative min-w-0">
-            <p className="mb-2 text-[10px] uppercase tracking-[0.35em] text-gray-400 sm:text-xs sm:tracking-[0.4em]">De Ant Gaming</p>
-            <h1 key={team} className="dag-title-sweep break-words bg-gradient-to-r from-accent via-accent-dark to-white bg-clip-text text-3xl font-black uppercase leading-tight text-transparent drop-shadow-lg sm:text-5xl md:text-6xl">{team}</h1>
-            <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-gray-300 sm:text-sm">{section}</p>
+        <TeamRail team={team} onTeamChange={onTeamChange} />
+
+        <header className="tp-banner">
+          <Image className="tp-bglogo" src={theme.logo} alt="" width={300} height={300} aria-hidden="true" />
+          <div className="tp-logo" key={team}>
+            <span className="lring" aria-hidden="true" />
+            <Image src={theme.logo} alt={`${team} logo`} width={300} height={300} sizes="150px" priority />
           </div>
-          <span key={team} className="dag-float relative block animate-fadeIn">
-            <TeamLogo team={team} size={176} fluid priority className="h-24 w-24 ring-4 sm:h-36 sm:w-36 md:h-44 md:w-44" />
-          </span>
+          <div className="tp-info">
+            {division && <span className="tp-div">{t(`division.${division}` as TKey)}</span>}
+            <h1>{team}</h1>
+            <p className="tp-org">De Ant Gaming E-Sports</p>
+          </div>
         </header>
 
-        <TeamNavigation current={current} team={team} />
+        <nav className="tp-tabs" aria-label="Team website pages">
+          {TABS.map((tab) => (
+            <Link key={tab.href} href={teamHref(tab.href, team)} aria-current={tab.href === current ? 'page' : undefined}>
+              <span aria-hidden="true">{tab.icon}</span>{t(tab.key)}
+            </Link>
+          ))}
+        </nav>
 
-        {children}
+        <div className="tp-panel" key={`${current}-${team}`}>{children}</div>
       </div>
     </main>
   );

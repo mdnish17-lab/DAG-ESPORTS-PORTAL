@@ -7,6 +7,8 @@ import { supabase } from '../../lib/supabase';
 import { useActiveTeam } from '../../lib/useActiveTeam';
 import { CardGridSkeleton, LoadError } from '../../lib/PageStates';
 import { useT } from '../../lib/i18n';
+import Image from 'next/image';
+import { getTeamTheme } from '../../lib/teamTheme';
 
 const CURRENT = '/achievement';
 
@@ -51,58 +53,44 @@ export default function AchievementsPage() {
 
   return (
     <TeamPageShell team={activeTeam} onTeamChange={setActiveTeam} section={t('section.achievement')} current={CURRENT}>
-      <section className="w-full">
-        <h2 className="mb-6 bg-gradient-to-r from-yellow-400 via-accent to-yellow-400 bg-clip-text text-center text-2xl font-black uppercase tracking-[0.15em] text-transparent drop-shadow-lg sm:text-3xl sm:tracking-[0.25em] md:text-4xl">
-          🏆 {t('ach.hof')} 🏆
-        </h2>
-
+      <section className="tp-hof">
+        <h2 className="tp-hoft">🏆 {t('ach.hof')}</h2>
         {!loading && !loadError && achievements.length > 0 && (
-          <div className="dag-stagger mx-auto mb-8 grid max-w-xl grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
-              <p className="text-2xl font-black text-yellow-400 sm:text-3xl">{achievements.length}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.trophies')}</p>
-            </div>
-            <div className="rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
-              <p className="text-2xl font-black text-yellow-400 sm:text-3xl">{champions}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.titles')}</p>
-            </div>
-            <div className="flex flex-col justify-center rounded-xl border border-yellow-900/40 bg-[#1a1a1a]/80 p-3 text-center sm:p-4">
-              <p className="text-xs font-black leading-6 text-yellow-400 sm:text-sm sm:leading-9">{formatDate(achievements[0].date)}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{t('ach.latest')}</p>
-            </div>
-          </div>
-        )}
-
-        {loading ? (
-          <CardGridSkeleton count={3} label={t('state.loading')} />
-        ) : loadError ? (
-          <LoadError what={t('section.achievement')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
-        ) : achievements.length === 0 ? (
-          <p className="py-16 text-center italic text-gray-500">{t('ach.empty', { team: activeTeam })}</p>
-        ) : (
-          <div className="dag-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-            {achievements.map((ach) => (
-              <article key={ach.id}
-                className="group overflow-hidden rounded-2xl border border-yellow-900/40 bg-[#1a1a1a]/90 shadow-2xl backdrop-blur transition-all hover:-translate-y-1.5 hover:border-yellow-500/60 hover:shadow-[0_0_30px_rgba(234,179,8,0.2)]">
-                <div className="relative h-44 overflow-hidden bg-black sm:h-48">
-                  <RemoteImage src={ach.image_url} alt={`${ach.placement} — ${ach.tournament || 'tournament'}`} width={480} height={192}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    fallback={<div className="flex h-full items-center justify-center bg-gradient-to-br from-accent-deep to-[#121212]"><span className="text-6xl">🏆</span></div>} />
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-transparent to-transparent" />
-                </div>
-                <div className="p-5">
-                  <span className="rounded-full border border-yellow-700/40 bg-yellow-900/30 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-yellow-500">
-                    {formatDate(ach.date)}
-                  </span>
-                  <h3 className="mb-1 mt-3 text-xl font-black uppercase text-white drop-shadow">{ach.placement}</h3>
-                  <p className="text-sm font-semibold text-gray-300">{ach.tournament || ach.venue || '—'}</p>
-                  {ach.tournament && ach.venue && <p className="mt-1 text-xs text-gray-500">📍 {ach.venue}</p>}
-                </div>
-              </article>
-            ))}
+          <div className="tp-tiles three">
+            <div className="tp-tile gold"><p>{t('ach.trophies')}</p><b>{achievements.length}</b></div>
+            <div className="tp-tile gold"><p>{t('ach.titles')}</p><b>{champions}</b></div>
+            <div className="tp-tile gold"><p>{t('ach.latest')}</p><b className="sm">{formatDate(achievements[0].date)}</b></div>
           </div>
         )}
       </section>
+
+      {loading ? (
+        <CardGridSkeleton count={3} label={t('state.loading')} />
+      ) : loadError ? (
+        <LoadError what={t('section.achievement')} detail={loadError} onRetry={() => setReloadKey((n) => n + 1)} />
+      ) : achievements.length === 0 ? (
+        <div className="tp-empty" style={{ marginTop: 14 }}>
+          <Image src={getTeamTheme(activeTeam).logo} alt="" width={104} height={104} />
+          <div><b>{t('ach.empty', { team: activeTeam })}</b><span>Trophies and titles appear here once they are won.</span></div>
+        </div>
+      ) : (
+        <div className="tp-achg">
+          {achievements.map((ach) => (
+            <article key={ach.id} className="tp-ac">
+              <div className="tp-acph">
+                <RemoteImage src={ach.image_url} alt={`${ach.placement} — ${ach.tournament || 'tournament'}`} width={480} height={300}
+                  fallback={<span className="tro" aria-hidden="true">🏆</span>} />
+              </div>
+              <div className="tp-acb">
+                <span className="tp-when">{formatDate(ach.date)}</span>
+                <b>{ach.placement}</b>
+                <p>{ach.tournament || ach.venue || '—'}</p>
+                {ach.tournament && ach.venue && <small>📍 {ach.venue}</small>}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </TeamPageShell>
   );
 }

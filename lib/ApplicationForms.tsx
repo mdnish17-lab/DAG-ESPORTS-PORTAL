@@ -9,6 +9,7 @@ import {
   COUNTRIES, COUNTRY_NAMES, type Country, DAYS, TIMES, COMMIT_PERIODS, COACH_STYLES, YEARS_ESPORTS, YEARS_COACHING,
   MANAGER_RATINGS, COACH_RATINGS, RESUME_BUCKET, RESUME_MAX_BYTES, prettyPhone, fullPhone, teamShort,
 } from './applications';
+import { DISCORD_PATH, WHATSAPP_COMMUNITY } from './community';
 
 const LOGO = getTeamTheme('DAG Esports').logo;
 type Mode = 'player' | 'staff';
@@ -190,7 +191,7 @@ function Stepper({ steps, kind, submitLabel, seal, summary, dob, footer }: {
     finally { lock.current = false; setBusy(false); }
   }
 
-  if (done) return <div className="form done-card" role="status"><img src={LOGO} alt="DAG Esports logo" /><h2>Application received</h2><p className="hint">{done}</p><p className="motto">Welcome to the fight.</p></div>;
+  if (done) return <div className="form done-card" role="status"><img src={LOGO} alt="DAG Esports logo" /><h2>Application received</h2><p className="hint">{done}</p><p className="motto">Welcome to the fight.</p><p className="hint">While you wait, join the DAG community:</p><div className="joinc"><a className="jc dc" href={DISCORD_PATH} target="_blank" rel="noopener noreferrer"><img src="/community/discord.png" alt="" />Discord</a><a className="jc wa" href={WHATSAPP_COMMUNITY} target="_blank" rel="noopener noreferrer"><img src="/community/whatsapp.png" alt="" />WhatsApp</a></div></div>;
 
   return <form ref={formRef} className="form" noValidate onSubmit={(e) => { e.preventDefault(); if (last) void submit(); else if (check(idx)) go(idx + 1); }}>
     <img className="wm" src={LOGO} alt="" aria-hidden="true" />

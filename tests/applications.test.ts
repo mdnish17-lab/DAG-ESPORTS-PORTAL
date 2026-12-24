@@ -61,3 +61,22 @@ test('inbox shows when an application was sent', async () => {
   assert.equal(timeAgo('2026-11-27T08:20:00Z', now), '3 weeks ago');
   assert.match(sentAt('2026-12-18T03:42:00Z'), /18 Dec 2026, 11:42\s?am/i);
 });
+
+test('names and places get neat capitals', async () => {
+  const { tidyName } = await import('../lib/applications.ts');
+  assert.equal(tidyName('Muhammad Izz Syahmi bin mujahidatul nurullah'), 'Muhammad Izz Syahmi bin Mujahidatul Nurullah');
+  assert.equal(tidyName('MUHAMMAD KHAIRUL IMRAN BIN KHAIRUDIN'), 'Muhammad Khairul Imran bin Khairudin');
+  assert.equal(tidyName('nur aisyah BINTI rahman'), 'Nur Aisyah binti Rahman');
+  assert.equal(tidyName('  melaka   tengah '), 'Melaka Tengah');
+  assert.equal(tidyName("siti nur'ain"), "Siti Nur'Ain");
+  assert.equal(tidyName('kuala-lumpur'), 'Kuala-Lumpur');
+  assert.equal(tidyName('090728040171'), '090728040171');
+  assert.equal(tidyName(''), '');
+});
+
+test('whatsapp message uses reviewer role, position and Discord link', async () => {
+  const { whatsappMessage } = await import('../lib/applications.ts');
+  const m = whatsappMessage('Aisy', 'coach', 'player (Jungler)', 'https://x.app/discord');
+  assert.equal(m, "Hi Aisy, I'm DAG's Coach. Thanks for applying to DE ANT GAMING as a player (Jungler)! We've received your application and would like to get to know you a bit more. Are you free for a short chat this week? Meanwhile, join our Discord: https://x.app/discord");
+  assert.match(whatsappLink('+6581234567', 'Aisy', m), /text=Hi%20Aisy%2C%20I'm%20DAG's%20Coach/);
+});
