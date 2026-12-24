@@ -72,10 +72,19 @@ export function whatsappNumber(phone: string | null | undefined): string {
   return '60' + d;
 }
 
-export function whatsappLink(phone: string | null | undefined, name: string): string {
+/** Prefilled WhatsApp message sent from the Application Inbox (same for every status). */
+export function whatsappMessage(name: string, reviewerRole: string, position: string, discordUrl: string): string {
+  const role = reviewerRole ? reviewerRole.charAt(0).toUpperCase() + reviewerRole.slice(1) : 'team';
+  return `Hi ${name}, I'm DAG's ${role}. Thanks for applying to DE ANT GAMING as a ${position}! `
+    + "We've received your application and would like to get to know you a bit more. "
+    + 'Are you free for a short chat this week? '
+    + `Meanwhile, join our Discord: ${discordUrl}`;
+}
+
+export function whatsappLink(phone: string | null | undefined, name: string, message?: string): string {
   const n = whatsappNumber(phone);
   if (!n) return '';
-  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(`Hi ${name}, this is DAG Esports about your application.`);
+  return 'https://wa.me/' + n + '?text=' + encodeURIComponent(message || `Hi ${name}, this is DAG Esports about your application.`);
 }
 
 /** "+60 12-345 6789"-style text for showing a number. */
