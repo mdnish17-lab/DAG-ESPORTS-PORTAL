@@ -270,8 +270,7 @@ export default function MonthlyArchives({ activeTeam }: { activeTeam: string }) 
   return (
     <div className="animate-fadeIn space-y-6">
       <section className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-5 md:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-accent">Immutable monthly record</p>
-        <h2 className="mt-2 text-2xl font-black uppercase md:text-3xl">Monthly Archives</h2>
+        <h3>Save a monthly archive</h3>
         <p className="mt-2 text-sm leading-6 text-gray-300">
           Save a permanent copy of a month for {activeTeam}: completed matches, all six-KPI assessments, attendance (including Rank / MRO),
           weekly coach reports and goals, a roster snapshot and copies of match screenshots. Use the Monthly Performance Reports in the

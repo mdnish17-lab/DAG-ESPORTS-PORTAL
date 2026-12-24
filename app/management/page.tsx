@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { requireAdmin } from '../../lib/require-admin';
 import { createClient } from '../../lib/supabase-server';
-import AdminLogoutButton from '../admin/AdminLogoutButton';
+import ManagementSidebar from './ManagementSidebar';
 import ManagementWorkspace from './ManagementWorkspace';
 import LocalClock from './LocalClock';
 import './portal.css';
@@ -21,29 +21,11 @@ export default async function ManagementLanding() {
       : Promise.resolve({ count: 0 }),
   ]);
   const pending = requests.count ?? 0;
-  const workspaces = [
-    { href: '/management/coaches', title: 'Team operations' },
-    { href: '/management/account', title: 'Account settings' },
-    { href: '/management/owner/recruitment', title: 'Application Inbox' },
-    ...(isOwner ? [{ href: '/management/owner', title: 'Organization HQ' }] : []),
-  ];
 
   return (
     <main className="mg">
       <div className="mg-shell">
-        <aside className="mg-side">
-          <div className="mg-brand">
-            <Image src="/team-logos/dag-esports.webp" width={84} height={84} alt="DAG Esports logo" />
-            <div><b>DAG ESPORTS</b><small>Management portal</small></div>
-          </div>
-          <nav className="mg-nav" aria-label="Management navigation">
-            <Link href="/management" aria-current="page">Overview</Link>
-            {workspaces.map((w) => <Link key={w.href} href={w.href}>{w.title}</Link>)}
-            <span className="sep" aria-hidden="true" />
-            <Link href="/">Public website</Link>
-          </nav>
-          <div className="mg-out"><AdminLogoutButton /></div>
-        </aside>
+        <ManagementSidebar current="/management" isOwner={isOwner} />
 
         <div>
           <header className="mg-hero">

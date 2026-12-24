@@ -111,11 +111,7 @@ export default function WeeklyReportPanel({ activeTeam, roster, initialPlayerId,
 
   return (
     <div className="animate-fadeIn space-y-6">
-      <div className="rounded-2xl border border-accent/40 bg-gradient-to-r from-[#24101c] to-[#151014] p-6 md:p-8">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-accent">Approved management accounts</p>
-        <h2 className="mt-2 text-2xl md:text-3xl font-black uppercase">Weekly Player Report</h2>
-        <p className="mt-2 max-w-3xl text-sm text-gray-300">Approved owners, managers and coaches can write a weekly review for each player: what they did well, your coaching feedback, and exactly what to improve next week. Reports are displayed on each player&apos;s public Evaluation profile. Numeric performance scores still come automatically from evaluated matches.</p>
-      </div>
+      <p className="op-hint">Reports appear on each player&apos;s public Evaluation profile. KPI scores come automatically from evaluated matches, so only write the comments here.</p>
       {checkingAccess ? (
         <div className="rounded-xl border border-gray-800 bg-[#1a1a1a] p-8 text-center text-gray-400">Verifying management access...</div>
       ) : !isManager ? (
