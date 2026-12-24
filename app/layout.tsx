@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Oxanium } from "next/font/google";
 import "./globals.css";
 import PortalMobileNav from "../lib/PortalMobileNav";
 import SiteDecor from "../lib/SiteDecor";
@@ -13,6 +13,9 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
+
+// Display font for headings across the redesigned pages (exposed as --font-oxanium).
+const oxanium = Oxanium({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-oxanium" });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -63,7 +66,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       /* Smooth scrolling for in-page links; Next.js turns it off during page changes. */
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${oxanium.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="dag-root min-h-full flex flex-col">
         <NavProgress />
