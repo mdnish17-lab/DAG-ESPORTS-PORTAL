@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireApplicationReviewer } from '../../../../lib/require-application-reviewer';
 import { createClient } from '../../../../lib/supabase-server';
 import { getTeamTheme } from '../../../../lib/teamTheme';
+import ManagementPage from '../../ManagementPage';
 import { INBOX_FILTERS, INBOX_TABS, STATUS_COLOURS, STATUS_LABELS, isRequestStatus, sentAt, timeAgo } from '../../../../lib/recruitmentInbox';
 import ApplicationCard, { type ApplicationRow } from './ApplicationCard';
 import { tidyName } from '../../../../lib/applications';
@@ -50,13 +51,16 @@ export default async function ApplicationInbox({ searchParams }: { searchParams:
   };
   const isPlayers = tab.id === 'players';
 
-  return <main className="dag-inbox mx-auto min-h-screen w-full max-w-6xl px-3 py-6 text-white sm:px-4 sm:py-10">
-    <Link href={role === 'owner' ? '/management/owner' : '/management'} className="inline-flex min-h-11 items-center text-red-300">← {role === 'owner' ? 'Organization HQ' : 'Management'}</Link>
-    <header className="ihero">
-      <div className="ilogo"><span className="ring" aria-hidden="true" /><img src={getTeamTheme('DAG Esports').logo} alt="DAG Esports" /></div>
-      <div className="ititle"><p className="kick"><span className="live" aria-hidden="true" />Private · owner, managers and coaches</p><h1>Application Inbox</h1><p className="sub">Tap a name to see everything they filled in.</p></div>
-      <div className="istats">{([['pending', 'New', 'new'], ['tryout', 'Tryout', 'try'], ['accepted', 'Accepted', 'acc']] as const).map(([s, l, c]) => <div key={s} className={'st st-' + c}><b>{stat(s)}</b><span>{l}</span></div>)}</div>
-    </header>
+  return <ManagementPage current="/management/owner/recruitment" isOwner={role === 'owner'} eyebrow="Private · owner, managers and coaches"
+    title="Application Inbox" sub="Tap a name to see everything they filled in.">
+    <div className="dag-inbox">
+    <section className="mg-strip three tri" aria-label="Applications in this tab">
+      {([['pending', 'New', 'waiting for review'], ['tryout', 'Tryout', 'on trial with a team'], ['accepted', 'Accepted', 'not yet on a roster']] as const).map(([s, l, d]) => (
+        <Link key={s} href={href({ filter: s === 'pending' ? 'new' : s, page: 1 })} className={'mg-st' + (s === 'pending' && stat(s) ? ' ping' : '')}>
+          <p>{l}</p><b className={s === 'pending' && stat(s) ? 'hot' : undefined}>{stat(s)}</b><span className="mg-dim">{d}</span>
+        </Link>
+      ))}
+    </section>
 
     <nav className="maintabs" aria-label="Application type">{INBOX_TABS.map((t) => <Link key={t.id} href={href({ tab: t.id, filter: 'active', page: 1 })} aria-current={tab.id === t.id ? 'page' : undefined}>{t.icon} {t.label}{newIn(t) > 0 && <i>{newIn(t)}</i>}</Link>)}</nav>
     <nav className="sfilter" aria-label="Status">{INBOX_FILTERS.map((f) => <Link key={f.id} href={href({ filter: f.id, page: 1 })} aria-current={filter === f.id ? 'page' : undefined}>{f.id === 'new' && <i className="dot d-new" />}{f.id === 'tryout' && <i className="dot d-try" />}{f.id === 'accepted' && <i className="dot d-acc" />}{f.id === 'archived' && <i className="dot d-arc" />}{f.label}</Link>)}</nav>
@@ -88,5 +92,6 @@ export default async function ApplicationInbox({ searchParams }: { searchParams:
       </div>}
 
     {!requests.error && pages > 1 && <nav aria-label="Application pages" className="pager">{page > 1 ? <Link href={href({ page: page - 1 })}>← Previous</Link> : <span />}{page < pages && <Link href={href({ page: page + 1 })}>Next →</Link>}</nav>}
-  </main>;
+    </div>
+  </ManagementPage>;
 }

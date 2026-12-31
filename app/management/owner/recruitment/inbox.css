@@ -273,3 +273,40 @@
 .dag-inbox .lrow .d{white-space:nowrap}
 .dag-inbox .lrow .tm{white-space:nowrap}
 @media(min-width:761px){.dag-inbox .lrow.p{grid-template-columns:minmax(0,2.5fr) 1.2fr .8fr 1.1fr 1fr .7fr}.dag-inbox .lrow.m{grid-template-columns:minmax(0,2.5fr) 1.2fr .8fr 1.2fr 1fr .7fr}}
+
+/* ===== Management theme (same look as the rest of Management) ===== */
+.mg .dag-inbox{--f1:#ef442b;--f2:#ef442b;--f3:#ff9a86;--fire:#ef442b;--muted:#8d8582}
+.mg .dag-inbox .card{background:var(--card);border-color:var(--line);box-shadow:none;border-radius:18px}
+.mg .dag-inbox .card:hover{box-shadow:0 10px 30px #0008;transform:translateY(-2px)}
+.mg .dag-inbox .card::after,.mg .dag-inbox .wm{display:none}
+.mg .dag-inbox .ava{background:#ef442b1a;color:#fff;border:1px solid #ef442b66;box-shadow:none;font-family:var(--disp)}
+.mg .dag-inbox .head h2{font-family:var(--disp);letter-spacing:.02em}
+.mg .dag-inbox .maintabs{margin-top:18px}
+.mg .dag-inbox .maintabs a{min-height:50px;border-color:var(--line);background:var(--card);font-family:var(--disp);font-size:14px}
+.mg .dag-inbox .maintabs a[aria-current=page]{background:#ef442b1a;color:#fff;border-color:#ef442b88;box-shadow:none}
+.mg .dag-inbox .maintabs a[aria-current=page] i{background:var(--acc);color:#fff}
+.mg .dag-inbox .sfilter{background:var(--card);border-color:var(--line)}
+.mg .dag-inbox .sfilter a[aria-current=page]{background:#ffffff0d;box-shadow:inset 0 0 0 1px #ef442b77}
+.mg .dag-inbox .view{border-color:var(--line)}
+.mg .dag-inbox .view a[aria-current=page]{background:#ef442b1a;color:#fff}
+.mg .dag-inbox .grp{border-top-color:var(--line)}
+.mg .dag-inbox .grp h3{font-family:var(--disp);color:var(--muted)}
+.mg .dag-inbox dl div,.mg .dag-inbox .txt,.mg .dag-inbox .qi{background:#0a0909}
+.mg .dag-inbox .resume{border-color:var(--line);background:#0a0909}
+.mg .dag-inbox .pi{background:var(--acc);color:#fff}
+.mg .dag-inbox .toggle{border-color:var(--line);background:#ffffff05;color:#e7dfdd}
+.mg .dag-inbox .toggle:hover{border-color:#ef442b77}
+.mg .dag-inbox .addroster{border-color:var(--line);background:#0a0909}
+.mg .dag-inbox .addroster h3{font-family:var(--disp)}
+.mg .dag-inbox .addroster .go,.mg .dag-inbox .style b{background:var(--acc);color:#fff;box-shadow:none}
+.mg .dag-inbox .addroster .pref,.mg .dag-inbox .tt .pref{background:var(--acc);color:#fff}
+.mg .dag-inbox .tryout-box{border-color:var(--line);background:#0a0909}
+.mg .dag-inbox .list{border-color:var(--line);background:var(--card);box-shadow:none}
+.mg .dag-inbox .lrow.h{background:#0a0909;color:var(--muted);font-family:var(--disp)}
+.mg .dag-inbox a.lrow:hover{background:#ffffff06}
+.mg .dag-inbox .empty,.mg .dag-inbox .pager a{border-color:var(--line)}
+.mg .dag-inbox .act.call{border-color:var(--line)}
+.mg .dag-inbox .bar2 i s{background:var(--acc);box-shadow:none}
+.mg .dag-inbox .shotrow a{border-color:var(--line);background:#0a0909}
+.mg .dag-inbox .shotrow a:hover{border-color:#ef442b77}
+.mg .dag-inbox .addroster .carry label{background:#0a0909}

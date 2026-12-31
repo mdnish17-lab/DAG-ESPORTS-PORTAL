@@ -5,17 +5,18 @@ import { requireApplicationReviewer } from '../../../../../lib/require-applicati
 import { createClient } from '../../../../../lib/supabase-server';
 import { validApplicationPhoto } from '../../../../../lib/recruitment';
 import { APPLICATION_KINDS } from '../../../../../lib/recruitmentInbox';
+import ManagementPage from '../../../ManagementPage';
 export const dynamic = 'force-dynamic';
 
 function Shot({ title, src }: { title: string; src: unknown }) {
   const ok = typeof src === 'string' && validApplicationPhoto(src);
-  return <section className="mt-8"><h2 className="text-xl font-bold">{title}</h2>
-    {ok ? <a href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={title} className="mt-3 max-h-[32rem] max-w-full rounded-2xl border border-white/10 object-contain" /></a> : <p className="mt-3 text-gray-400">Not provided.</p>}
+  return <section className="sp-card"><h3>{title}</h3>
+    {ok ? <a href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={title} className="mt-3 max-h-[32rem] max-w-full rounded-xl object-contain" style={{ border: '1px solid var(--line)' }} /></a> : <p className="sp-hint">Not provided.</p>}
   </section>;
 }
 
 export default async function ApplicationPhotos({ params }: { params: Promise<{ id: string }> }) {
-  await requireApplicationReviewer();
+  const role = await requireApplicationReviewer();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { data, error } = await (await createClient()).from('dag_portal_requests')
@@ -24,11 +25,12 @@ export default async function ApplicationPhotos({ params }: { params: Promise<{ 
   const hero = Array.isArray(data.hero_photos) ? data.hero_photos[0] : '';
   const extra = (data.staff_photos ?? {}) as Record<string, unknown>;
   const coach = data.kind === 'coach', manager = data.kind === 'manager';
-  return <main className="mx-auto min-h-screen max-w-4xl px-4 py-10 text-white">
-    <Link href="/management/owner/recruitment" className="inline-flex min-h-11 items-center text-red-300">← Application Inbox</Link>
-    <h1 className="mt-6 text-3xl font-black">{data.display_name} — private {manager ? 'attachments' : 'screenshots'}</h1>
-    {data.mlbb_id && <p className="mt-3 break-all text-sm text-gray-300">MLBB ID: {data.mlbb_id} · Server ID: {data.server_id || '—'}</p>}
-    {data.resume_path && <a href={`/management/owner/recruitment/${id}/resume`} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-orange-400/50 px-4 font-bold text-amber-200">Open resume (PDF) ↗</a>}
+  return <ManagementPage current="/management/owner/recruitment" isOwner={role === 'owner'} eyebrow="Application Inbox / Private files"
+    title={data.display_name || 'Applicant'} sub={(manager ? 'Private attachments' : 'Private screenshots') + (data.mlbb_id ? ` · MLBB ID ${data.mlbb_id} · Server ${data.server_id || '—'}` : '')}>
+    <div className="flex flex-wrap gap-2"><Link href="/management/owner/recruitment" className="sp-btn inline-flex items-center">← Back to inbox</Link>
+    {data.resume_path && <a href={`/management/owner/recruitment/${id}/resume`} target="_blank" rel="noopener noreferrer" className="sp-btn p inline-flex items-center">Open resume (PDF) ↗</a>}
+    </div>
+    <div className="sp-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))' }}>
     {manager ? <>
       <Shot title="Achievement screenshot" src={extra.achievement} />
       <Shot title="Esports certificate" src={extra.certificate} />
@@ -37,5 +39,6 @@ export default async function ApplicationPhotos({ params }: { params: Promise<{ 
       <Shot title={coach ? 'Hero win rates' : 'Favourite heroes'} src={hero} />
       <Shot title={coach ? 'Battlefield / statistics' : 'Statistics'} src={data.statistics_photo} />
     </>}
-  </main>;
+    </div>
+  </ManagementPage>;
 }

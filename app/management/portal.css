@@ -175,3 +175,12 @@ a.mg-st:hover{background:#ffffff06}
 .mg-backhome{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:10px;color:var(--muted);font-size:13px;font-weight:600}.mg-backhome:hover{color:#fff}
 .mg-made{position:fixed;right:12px;bottom:10px;font-size:11px;color:var(--muted)}.mg-made b{color:#ff9a86}
 @media (prefers-reduced-motion:reduce){.mg *{animation:none!important;transition:none!important}}
+/* compact three-number strip that stays in one row on phones */
+@media(max-width:819px){
+  .mg-strip.tri{grid-template-columns:repeat(3,1fr)}
+  .mg-strip.tri .mg-st{padding:12px;border-bottom:0!important;border-right:1px solid var(--line)!important;grid-column:auto!important}
+  .mg-strip.tri .mg-st:last-child{border-right:0!important}
+  .mg-strip.tri .mg-st b{font-size:26px}
+  .mg-strip.tri .mg-dim{display:none}
+  .mg-strip.tri .mg-st.ping::before{top:12px;right:12px}
+}

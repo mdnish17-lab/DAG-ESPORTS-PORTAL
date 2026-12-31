@@ -1,13 +1,19 @@
+import Image from 'next/image';
 import Link from 'next/link';
+import '../../management/portal.css';
 
 export default function AdminUnauthorizedPage() {
   return (
-    <main className="grid min-h-screen place-items-center bg-[#080808] p-6 text-white">
-      <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-[#171110] p-8 text-center">
-        <h1 className="text-3xl font-black text-red-400">Access denied</h1>
-        <p className="mt-4 text-gray-300">Your account is signed in but does not have Management access. Only owner, manager and coach accounts can open the Management portal.</p>
-        <Link href="/admin/login" className="mt-6 inline-block rounded-lg bg-red-500 px-5 py-3 font-bold text-black">Return to login</Link>
-        <Link href="/" className="mt-4 block text-gray-400 underline">Back to DAG Home</Link>
+    <main className="mg mg-login">
+      <div style={{ width: '100%', maxWidth: 400 }}>
+        <div className="mg-box">
+          <div className="mg-hl"><Image src="/team-logos/dag-esports.webp" width={128} height={128} alt="DAG Esports logo" priority /></div>
+          <span className="mg-eyebrow">De Ant Gaming</span>
+          <h1>Access denied</h1>
+          <p className="mg-sub">Your account is signed in but does not have Management access. Only owner, manager and coach accounts can open the Management portal.</p>
+          <div className="mg-form"><Link href="/admin/login" className="mg-btn" style={{ display: 'grid', placeItems: 'center' }}>Return to login</Link></div>
+        </div>
+        <Link href="/" className="mg-backhome">← Back to DAG Home</Link>
       </div>
     </main>
   );

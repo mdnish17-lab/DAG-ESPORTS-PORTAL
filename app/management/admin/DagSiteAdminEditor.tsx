@@ -158,11 +158,6 @@ export default function DagSiteAdminEditor() {
 
   return (
     <div className="space-y-7">
-      <header className="rounded-3xl border border-red-500/30 bg-gradient-to-br from-[#26100f] to-[#0e0b0b] p-6 md:p-9">
-        <p className="text-xs font-black uppercase tracking-wider text-red-300">Owner-only website editor</p>
-        <h1 className="mt-3 text-3xl font-black uppercase md:text-4xl">DAG Esports Admin</h1>
-        <p className="mt-2 text-sm leading-6 text-gray-300">Manage the official homepage content and choose which existing team achievements appear in the DAG-wide Hall of Fame.</p>
-      </header>
       {error && <div role="alert" className="rounded-xl border border-red-800 bg-red-950/20 p-4 text-sm text-red-200">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-green-800 bg-green-950/20 p-4 text-sm text-green-200">{notice}</div>}
       {!loaded ? <p role="status" className="text-sm text-gray-400">Loading website settings...</p> : !error || achievements.length > 0 ? (
@@ -251,7 +246,6 @@ export default function DagSiteAdminEditor() {
         </>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Link href="/management" className="rounded-xl border border-gray-700 px-4 py-3 text-xs font-black uppercase text-gray-200 hover:border-red-400">← Management</Link>
         <Link href="/" className="rounded-xl border border-gray-700 px-4 py-3 text-xs font-black uppercase text-gray-200 hover:border-red-400">View Public Homepage</Link>
       </div>
     </div>
